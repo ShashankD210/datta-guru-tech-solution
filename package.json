@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "test": "node --check functions/api/enquiries.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/api-smoke.mjs",
+    "build": "npm test",
     "dev": "wrangler pages dev public",
-    "deploy:staging": "wrangler pages deploy ./public --project-name=datta-guru-tech-staging"
+    "deploy:staging": "npm run build && wrangler pages deploy ./public --project-name=datta-guru-tech-staging"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

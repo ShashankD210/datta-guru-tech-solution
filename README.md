@@ -5,11 +5,11 @@ This repository consolidates the **latest pre-production website**, Pages Functi
 ## Getting started on Linux
 
 1. Extract this ZIP and open the folder in VS Code.
-2. Install Node.js LTS and Git. Run `npm install`, then `npm test`.
+2. Install Node.js LTS and Git. Run `npm ci`, then `npm test` (or `npm run build`).
 3. Run `npx wrangler login` and `npx wrangler d1 create datta-guru-staging-db`.
 4. Set the D1 binding `DB` to the newly created staging database. Configure secret `RATE_LIMIT_SALT` (at least 24 random characters). Do not commit secrets.
 5. Apply `schema.sql` to the **staging** D1 database only after reviewing the SQL: `npx wrangler d1 execute datta-guru-staging-db --remote --file=./schema.sql`.
-6. Set up Cloudflare Pages Git integration with **staging** as the deployment branch, output directory `public`, and the Pages Functions source in `functions/`. Restrict staging access.
+6. Set up Cloudflare Pages Git integration with **staging** as the deployment branch, repository root `/`, build command `npm run build`, and output directory `public`. Keep the Pages Functions source in the root `functions/` directory. Restrict staging access.
 7. Perform live enquiry, browser, D1, security and backup/restore tests before approving production.
 
 ## GitHub upload
