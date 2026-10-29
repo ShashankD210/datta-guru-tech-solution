@@ -6,8 +6,8 @@
 4. Apply schema: `npx wrangler d1 execute datta-guru-staging --remote --file=./schema.sql`.
 5. In Pages settings bind the corresponding D1 database to `DB`, set `APP_ENV=preproduction`, and add a unique `RATE_LIMIT_SALT` secret (random >=24 characters).
 6. Configure Cloudflare edge rate limiting for POST `/api/enquiries`, bot protection and access controls; protect staging with Cloudflare Access.
-7. This repository is a **Cloudflare Pages** project, not a Workers project. For Git-integrated Pages, set the repository root to `/`, build command to `npm run build`, and output directory to `public`. Pages deploys automatically after the build; do not set `npx wrangler deploy` as a deployment command.
-8. If using a custom deployment command instead, set it to `npm run deploy` (or `npm run deploy:staging`) from the repository root. These scripts run the checks and call `wrangler pages deploy`, which bundles the root `functions/` directory with `public/`.
+7. This repository is a **Cloudflare Pages** project, not a Workers project. For Git-integrated Pages, set the repository root to `/`, build command to `npm run build`, and output directory to `public`. Pages deploys automatically after the build. Do not set `npx wrangler deploy` or a custom deploy command in the build command field.
+8. For a manual CLI deployment only, run `npm run deploy:staging` from the repository root after authenticating Wrangler with a Cloudflare API token that has Pages edit permissions. Wrangler uses `wrangler pages deploy` and bundles the root `functions/` directory with `public/`.
 9. Check `GET /api/enquiries` -> 405; submit a consented test POST from the browser -> 201 and reference; query D1 via authenticated Wrangler to confirm.
 10. Check headers, HTTPS, calculator, privacy, mobile layout, CSP, error paths, accessibility, and staging isolation.
 11. Obtain privacy, retention, corporate-claim and incident-response signoff before public launch.

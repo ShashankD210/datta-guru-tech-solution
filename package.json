@@ -7,7 +7,6 @@
     "test": "node --check functions/api/enquiries.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/api-smoke.mjs",
     "build": "npm test",
     "dev": "wrangler pages dev public",
-    "deploy": "npm run deploy:staging",
     "deploy:staging": "npm run build && wrangler pages deploy ./public --project-name=datta-guru-tech-staging"
   },
   "devDependencies": {
