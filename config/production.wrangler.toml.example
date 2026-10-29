@@ -1,0 +1,9 @@
+# Copy to wrangler.toml ONLY in a production-specific checkout/build process.
+# Do not deploy before live staging verification and production D1 provisioning.
+name = "datta-guru-tech-solution"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-10-29"
+[vars]
+APP_ENV = "production"
+# Bind DB to a DIFFERENT production D1 database in the Cloudflare dashboard.
+# Configure RATE_LIMIT_SALT as a production secret.

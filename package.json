@@ -1,0 +1,13 @@
+{
+  "name": "datta-guru-tech-solution",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --check functions/api/enquiries.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/api-smoke.mjs",
+    "dev": "wrangler pages dev public"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
