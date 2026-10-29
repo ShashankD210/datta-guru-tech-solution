@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: datta-guru-tech-solution
+    name: datta-guru-tech-preproduction
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
@@ -10,10 +10,20 @@ services:
       - key: NODE_VERSION
         value: 22
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: datta-guru-tech-preproduction-db
+          property: connectionString
       - key: DATABASE_SSL
         value: "true"
       - key: RATE_LIMIT_SALT
         generateValue: true
       - key: APP_ENV
-        value: production
+        value: preproduction
+
+databases:
+  - name: datta-guru-tech-preproduction-db
+    databaseName: datta_guru_preproduction
+    user: datta_guru_preproduction
+    plan: free
+    postgresMajorVersion: "16"
+    region: oregon

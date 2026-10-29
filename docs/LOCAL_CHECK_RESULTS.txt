@@ -1,3 +1,0 @@
-enquiries.js: PASS 
-calculator.js: PASS 
-enquiry.js: PASS 

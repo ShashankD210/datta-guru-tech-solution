@@ -192,7 +192,7 @@ async function serveStatic(request, response, pathname) {
   }
 }
 
-export function createRenderServer({ pool, rateLimitSalt, appEnv = 'production' }) {
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction' }) {
   const config = { rateLimitSalt: rateLimitSalt || '', appEnv };
   return createServer(async (request, response) => {
     try {
@@ -245,7 +245,7 @@ async function start() {
   const server = createRenderServer({
     pool,
     rateLimitSalt: process.env.RATE_LIMIT_SALT,
-    appEnv: process.env.APP_ENV || 'production',
+    appEnv: process.env.APP_ENV || 'preproduction',
   });
   server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
     console.log(`Render web service listening on port ${process.env.PORT || 10000}`);

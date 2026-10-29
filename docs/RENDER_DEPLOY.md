@@ -1,22 +1,22 @@
-# Deploy to Render
+# Render preproduction deployment
 
-The Render Blueprint creates a Node web service from this repository. It serves the existing `public/` site, handles `POST /api/enquiries`, and stores enquiries and rate-limit counters in PostgreSQL. Cloudflare Pages can continue using its existing Pages Function and D1 database independently.
+The Render Blueprint creates a Node web service and a PostgreSQL database for **testing and preproduction only**. The service serves the existing `public/` site, handles `POST /api/enquiries`, and stores enquiries and rate-limit counters in PostgreSQL. This repository is configured for Render; Cloudflare-only deployment files have been removed.
 
-## Provision PostgreSQL
+## Deploy the Blueprint
 
-Create a Render PostgreSQL database in the same region as the web service. Choose a plan appropriate for the data-retention and availability requirements; free database plans, where offered, may expire and are not suitable for durable production data. Copy the database's **Internal Database URL** into the web service's `DATABASE_URL` secret. Do not commit the URL.
+1. In Render, create a Blueprint from this repository and select the `main` branch.
+2. Review and apply `render.yaml`. It creates a free web service and free PostgreSQL database in Oregon; the Blueprint wires the database's internal connection string into `DATABASE_URL`.
+3. Confirm `APP_ENV=preproduction`, generated `RATE_LIMIT_SALT`, `DATABASE_SSL=true`, build command `npm ci && npm run build`, start command `npm start`, and health check `/healthz`.
+4. Wait for the service deployment. At startup the service creates the tables and indexes from [`render-schema.sql`](../render-schema.sql) using `CREATE TABLE IF NOT EXISTS`.
+5. Confirm `/healthz` returns `200`, the homepage loads, `GET /api/enquiries` returns `405`, and a consented test enquiry returns `201`.
 
-## Create the web service
+## Preproduction limits
 
-1. In Render, create a Blueprint from this repository and select the branch to deploy.
-2. Confirm the service settings from [`render.yaml`](../render.yaml): build command `npm ci && npm run build`, start command `npm start`, and health check `/healthz`.
-3. Set `DATABASE_URL` to the PostgreSQL Internal Database URL. Keep `DATABASE_SSL=true` for Render PostgreSQL, or set it to `false` only for a trusted database connection that does not support TLS.
-4. Render generates `RATE_LIMIT_SALT` from the Blueprint. Keep it secret and at least 24 characters. Set `APP_ENV=production` for a production deployment.
-5. Deploy. At startup the service creates the tables and indexes from [`render-schema.sql`](../render-schema.sql). Confirm `/healthz` returns `200`, the homepage loads, `GET /api/enquiries` returns `405`, and a consented test enquiry returns `201`.
+Render's free PostgreSQL database is limited to 1 GB and expires 30 days after creation; after the grace period, Render deletes the database and its data. Free web services sleep after inactivity and can take about a minute to wake. Use synthetic/test enquiries only, do not store production or sensitive data, and export anything needed before the database expires. This setup is not production-ready. Review cost, retention, privacy, and backup requirements before changing plans or accepting real enquiries.
 
-The database schema is applied automatically at service startup with `CREATE TABLE IF NOT EXISTS`; existing data is not dropped. Back up the database and review database plan, retention, privacy, and access settings before accepting real enquiries. The Blueprint uses Render's free web-service plan by default, which may sleep when idle; select a paid web-service plan if always-on availability is required.
+The database schema is reapplied safely at startup with `CREATE TABLE IF NOT EXISTS`; existing tables and rows are not dropped.
 
-## Local run
+## Local test
 
 With PostgreSQL available, set `DATABASE_URL` and `RATE_LIMIT_SALT` (at least 24 characters), then run:
 
