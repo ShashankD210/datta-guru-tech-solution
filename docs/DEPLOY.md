@@ -1,7 +1,7 @@
 # Preproduction deployment — controlled release
 
 1. Install Node.js LTS and Wrangler; `npx wrangler login`.
-2. Create a separate Cloudflare Pages project named `datta-guru-tech-staging`.
+2. Create a separate Cloudflare Pages project named `datta-guru-tech-solution`.
 3. Create a separate D1 database using `npx wrangler d1 create datta-guru-staging`.
 4. Apply schema: `npx wrangler d1 execute datta-guru-staging --remote --file=./schema.sql`.
 5. In Pages settings bind the corresponding D1 database to `DB`, set `APP_ENV=preproduction`, and add a unique `RATE_LIMIT_SALT` secret (random >=24 characters).
