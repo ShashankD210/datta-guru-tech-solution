@@ -9,7 +9,7 @@ This repository consolidates the **latest pre-production website**, Pages Functi
 3. Run `npx wrangler login` and `npx wrangler d1 create datta-guru-staging-db`.
 4. Set the D1 binding `DB` to the newly created staging database. Configure secret `RATE_LIMIT_SALT` (at least 24 random characters). Do not commit secrets.
 5. Apply `schema.sql` to the **staging** D1 database only after reviewing the SQL: `npx wrangler d1 execute datta-guru-staging-db --remote --file=./schema.sql`.
-6. Set up a **Cloudflare Pages** project with **staging** as the deployment branch, repository root `/`, build command `npm run build`, and output directory `public`. Keep the Pages Functions source in the root `functions/` directory. Pages deploys automatically after the build; do not use `npx wrangler deploy` (that is for Workers) or put a Wrangler deployment command in the build command field. Restrict staging access.
+6. Set up a **Cloudflare Pages** project with **staging** as the deployment branch, repository root `/`, build command `npm run build`, and output directory `public`. Keep the Pages Functions source in the root `functions/` directory. Pages deploys automatically after the build; clear any custom deploy command and do not use `npx wrangler deploy` (that is for Workers). Restrict staging access.
 7. Perform live enquiry, browser, D1, security and backup/restore tests before approving production.
 
 ## GitHub upload
