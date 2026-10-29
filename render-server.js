@@ -1,0 +1,267 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { access, readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import pg from 'pg';
+
+const { Pool } = pg;
+const root = fileURLToPath(new URL('./public/', import.meta.url));
+const maxBodyBytes = 8192;
+const allowedServices = new Set(['infrastructure', 'cybersecurity', 'grc', 'staffing', 'cloud', 'other']);
+const mimeTypes = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
+};
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+};
+
+function respond(response, status, data, headers = {}) {
+  response.writeHead(status, {
+    ...securityHeaders,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...headers,
+  });
+  response.end(JSON.stringify(data));
+}
+
+function validEmail(value) {
+  return typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+async function readJsonBody(request, response) {
+  const contentType = request.headers['content-type']?.split(';')[0].trim();
+  if (contentType !== 'application/json') {
+    respond(response, 415, { error: 'Expected JSON.' });
+    return null;
+  }
+
+  const contentLength = Number(request.headers['content-length'] || 0);
+  if (contentLength > maxBodyBytes) {
+    respond(response, 413, { error: 'Request too large.' });
+    return null;
+  }
+
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of request) {
+    bytes += chunk.length;
+    if (bytes > maxBodyBytes) {
+      respond(response, 413, { error: 'Request too large.' });
+      request.resume();
+      return null;
+    }
+    chunks.push(chunk);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    respond(response, 400, { error: 'Invalid request.' });
+    return null;
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    respond(response, 400, { error: 'Invalid request.' });
+    return null;
+  }
+  return body;
+}
+
+async function handleEnquiry(request, response, pool, config) {
+  const origin = request.headers.origin;
+  let sameOrigin = false;
+  try {
+    const parsedOrigin = new URL(origin);
+    const forwardedProtocol = request.headers['x-forwarded-proto']?.split(',')[0].trim();
+    const protocol = forwardedProtocol || (request.socket.encrypted ? 'https' : 'http');
+    sameOrigin = parsedOrigin.origin === `${protocol}://${request.headers.host}`;
+  } catch {
+    sameOrigin = false;
+  }
+  if (!sameOrigin) {
+    respond(response, 403, { error: 'Cross-origin submissions are not allowed.' });
+    return;
+  }
+
+  const body = await readJsonBody(request, response);
+  if (!body) return;
+  if (body.website) {
+    respond(response, 200, { ok: true, reference: 'RECEIVED' });
+    return;
+  }
+
+  const { name, email, phone = '', service, message, consent } = body;
+  if (typeof name !== 'string' || name.trim().length < 2 || name.length > 120 ||
+      !validEmail(email) || typeof phone !== 'string' || phone.length > 30 ||
+      !allowedServices.has(service) || typeof message !== 'string' ||
+      message.trim().length < 10 || message.length > 2000 || consent !== true) {
+    respond(response, 400, { error: 'Check all required fields and consent.' });
+    return;
+  }
+  if (config.rateLimitSalt.length < 24) {
+    respond(response, 503, { error: 'Enquiry service security configuration incomplete.' });
+    return;
+  }
+
+  const forwardedFor = request.headers['x-forwarded-for']?.split(',')[0].trim();
+  const ip = forwardedFor || request.socket.remoteAddress || 'unknown';
+  const ipHash = createHash('sha256').update(`${ip}|${config.rateLimitSalt}`).digest('hex');
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  const id = randomUUID();
+  const reference = `DG-${id.slice(0, 8).toUpperCase()}`;
+
+  try {
+    const limit = await pool.query(
+      `INSERT INTO request_limits (ip_hash, hour_bucket, count)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (ip_hash, hour_bucket)
+       DO UPDATE SET count = request_limits.count + 1
+       RETURNING count`,
+      [ipHash, hourBucket],
+    );
+    if (!limit.rows[0] || limit.rows[0].count > 5) {
+      respond(response, 429, { error: 'Too many enquiries. Please try again later.' }, { 'Retry-After': '3600' });
+      return;
+    }
+
+    await pool.query(
+      `INSERT INTO enquiries
+       (id, reference, name, email, phone, service, message, consent_at, environment)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [id, reference, name.trim(), email.trim().toLowerCase(), phone.trim(), service,
+        message.trim(), new Date().toISOString(), config.appEnv],
+    );
+    respond(response, 201, { ok: true, reference });
+  } catch (error) {
+    console.error('PostgreSQL enquiry failure:', error.message);
+    respond(response, 503, { error: 'Unable to save enquiry at this time.' });
+  }
+}
+
+async function serveStatic(request, response, pathname) {
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    respond(response, 400, { error: 'Invalid path.' });
+    return;
+  }
+
+  const requestedPath = decodedPath === '/' ? '/index.html' : decodedPath;
+  const filePath = resolve(root, `.${requestedPath}`);
+  const relativePath = relative(root, filePath);
+  if (relativePath.startsWith(`..${sep}`) || relativePath === '..') {
+    respond(response, 404, { error: 'Not found.' });
+    return;
+  }
+
+  try {
+    await access(filePath);
+    const contentType = mimeTypes[extname(filePath).toLowerCase()];
+    if (!contentType) {
+      respond(response, 404, { error: 'Not found.' });
+      return;
+    }
+    response.writeHead(200, {
+      ...securityHeaders,
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=300',
+    });
+    if (request.method === 'HEAD') {
+      response.end();
+      return;
+    }
+    createReadStream(filePath).pipe(response);
+  } catch {
+    respond(response, 404, { error: 'Not found.' });
+  }
+}
+
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'production' }) {
+  const config = { rateLimitSalt: rateLimitSalt || '', appEnv };
+  return createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+      if (url.pathname === '/healthz') {
+        try {
+          await pool.query('SELECT 1');
+          respond(response, 200, { ok: true });
+        } catch {
+          respond(response, 503, { error: 'Database unavailable.' });
+        }
+        return;
+      }
+      if (url.pathname === '/api/enquiries') {
+        if (request.method === 'POST') {
+          await handleEnquiry(request, response, pool, config);
+        } else {
+          respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+        }
+        return;
+      }
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+        return;
+      }
+      await serveStatic(request, response, url.pathname);
+    } catch (error) {
+      console.error('Render request failure:', error.message);
+      if (!response.headersSent) respond(response, 500, { error: 'Unable to process request.' });
+      else response.destroy(error);
+    }
+  });
+}
+
+async function start() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured.');
+  if (!process.env.RATE_LIMIT_SALT || process.env.RATE_LIMIT_SALT.length < 24) {
+    throw new Error('RATE_LIMIT_SALT must contain at least 24 characters.');
+  }
+
+  const schema = await readFile(new URL('./render-schema.sql', import.meta.url), 'utf8');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+    max: 10,
+  });
+  await pool.query(schema);
+  await access(root);
+
+  const server = createRenderServer({
+    pool,
+    rateLimitSalt: process.env.RATE_LIMIT_SALT,
+    appEnv: process.env.APP_ENV || 'production',
+  });
+  server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
+    console.log(`Render web service listening on port ${process.env.PORT || 10000}`);
+  });
+
+  const shutdown = async () => {
+    server.close();
+    await pool.end();
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  start().catch((error) => {
+    console.error('Failed to start Render service:', error.message);
+    process.exitCode = 1;
+  });
+}

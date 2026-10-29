@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check functions/api/enquiries.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/api-smoke.mjs",
+    "test": "node --check functions/api/enquiries.js && node --check render-server.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/api-smoke.mjs && node tests/render-smoke.mjs",
     "build": "npm test",
     "dev": "wrangler pages dev public",
+    "start": "node render-server.js",
     "deploy": "wrangler pages deploy ./public --project-name=datta-guru-tech-solution",
     "deploy:staging": "npm run build && npm run deploy"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

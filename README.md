@@ -12,6 +12,10 @@ This repository consolidates the **latest pre-production website**, Pages Functi
 6. Set up a **Cloudflare Pages** project with **staging** as the deployment branch, repository root `/`, build command `npm run build`, and output directory `public`. Keep the Pages Functions source in the root `functions/` directory. Prefer native Git deployment and leave the separate custom deploy command empty. If using `npm run deploy`, configure `CLOUDFLARE_API_TOKEN` with **Account → Cloudflare Pages → Edit** permission scoped to the target account. Do not use `npx wrangler deploy` (that is for Workers). Restrict staging access.
 7. Perform live enquiry, browser, D1, security and backup/restore tests before approving production.
 
+## Render deployment
+
+For a Render web service with PostgreSQL-backed enquiry submissions, follow [the Render deployment guide](./docs/RENDER_DEPLOY.md) and create the service from `render.yaml`.
+
 ## GitHub upload
 
 Create a **private, empty** repository named `datta-guru-tech-solution` (do not initialize it with a README), then from this folder:

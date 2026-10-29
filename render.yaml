@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: datta-guru-tech-solution
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: RATE_LIMIT_SALT
+        generateValue: true
+      - key: APP_ENV
+        value: production
