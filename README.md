@@ -8,9 +8,10 @@ Associated with **Aletheia Technologies Pvt Ltd** and **Aletheia Infotech Pvt Lt
 
 ## 📖 System Architecture & Technical Specifications
 
-For an in-depth architectural breakdown, sequence flows, data models, and multi-environment deployment details, please see our dedicated document:
+For an in-depth architectural breakdown, sequence flows, data models, and multi-environment deployment details, please see our dedicated documentation:
 
-👉 **[System Architecture Documentation (docs/ARCHITECTURE.md)](./docs/ARCHITECTURE.md)**
+- 👉 **[System Architecture Documentation (docs/ARCHITECTURE.md)](./docs/ARCHITECTURE.md)**
+- 🛡️ **[Security Architecture & Defense-in-Depth Framework (docs/SECURITY_ARCHITECTURE.md)](./docs/SECURITY_ARCHITECTURE.md)**
 
 ---
 

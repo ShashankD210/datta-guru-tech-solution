@@ -244,11 +244,17 @@ sequenceDiagram
 
 ## 7. Security & Compliance Architecture
 
+The platform is designed around a **7-Layer Defense-in-Depth and Zero Trust model**. For the complete threat model (STRIDE matrix), cryptographic algorithms, and incident handling procedures, see:
+
+👉 **[Comprehensive Security Architecture Specification (SECURITY_ARCHITECTURE.md)](./SECURITY_ARCHITECTURE.md)**
+
+### Key Security Controls:
 1. **Anti-Abuse Rate Limiting**: Client IP is combined with a 32+ character high-entropy salt (`RATE_LIMIT_SALT`) and hashed with SHA-256 (`sha256(ip + salt)`). This prevents rainbow-table reversibility while accurately enforcing rate limits per hour bucket.
 2. **Honeypot Anti-Spam**: Invisible form fields (`website`) trap automated spam scrapers without presenting friction (such as captchas) to legitimate human users.
 3. **Strict Origin Enforcement**: Cross-site request forgery (CSRF) is blocked by validating incoming `Origin` and `Host` headers.
-4. **Transport Encryption**: Enforced TLS/HTTPS with automatic SSL renewal via Render's managed ingress.
+4. **Transport Encryption & HSTS**: Enforced TLS 1.3/HTTPS with HTTP Strict Transport Security (`max-age=63072000; includeSubDomains; preload`).
 5. **Least Privilege Database Access**: Web services connect over internal private network strings with SSL credentials.
+6. **Zero-Knowledge Estimator**: All pricing calculations run locally in the client browser with no data transmission to the server.
 
 ---
 
