@@ -1,22 +1,87 @@
-# Datta Guru Tech Solution — Render preproduction
+# Datta Guru Tech Solution
 
-This repository contains the website, a Node.js enquiry API, PostgreSQL schema, tests, and a Render Blueprint for **testing and preproduction only**.
+Official web application, API services, and infrastructure platform for **Datta Guru Tech Solution** — specializing in IT Infrastructure, Cybersecurity, GRC Advisory, and On-site Technical Staffing.
 
-## Deploy
+Associated with **Aletheia Technologies Pvt Ltd** and **Aletheia Infotech Pvt Ltd**.
 
-Create a Render Blueprint from the `main` branch and review `render.yaml`. It provisions:
+---
 
-- A free Render web service that serves `public/` and handles `POST /api/enquiries`.
-- A free PostgreSQL database connected to the service as `DATABASE_URL`.
-- A generated `RATE_LIMIT_SALT` secret and `APP_ENV=preproduction`.
+## 📖 System Architecture & Technical Specifications
 
-Follow [the Render preproduction guide](./docs/RENDER_DEPLOY.md) for deployment checks and limitations. Render's free PostgreSQL expires after 30 days and is later deleted; use synthetic data only. This setup is not production-ready.
+For an in-depth architectural breakdown, sequence flows, data models, and multi-environment deployment details, please see our dedicated document:
 
-## Local checks
+👉 **[System Architecture Documentation (docs/ARCHITECTURE.md)](./docs/ARCHITECTURE.md)**
 
-```sh
+---
+
+## 🚀 Key Platform Features
+
+- **Responsive Single-Page Application**: Light, glossy aesthetic built with modern vanilla web standards.
+- **Dynamic Product Sections**: Home, Leadership, Strategic Alliances & Vendors, Services, Technical Staffing, and FAQ.
+- **Client-Side Cost Estimator**: Real-time project price calculation without server round-trips.
+- **Secure Consultation Inquiries (`/api/enquiries`)**: Input validation, bot honeypots, SHA-256 rate limiting, and automated reference generation (`DG-XXXXXXXX`).
+- **Moderated Customer Reviews (`/api/reviews`)**: Client submission pipeline where reviews require administrative approval before being published.
+- **Dual-Environment Infrastructure**: Isolated **Production** and **Pre-production (Staging)** environments defined in [`render.yaml`](./render.yaml).
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Semantic HTML5, Modern CSS3 (Grid, Flexbox, Custom Properties), Vanilla JS (ES6+) |
+| **Backend** | Node.js 22 LTS (Native `http`, `crypto`, `url`, `pg` client) |
+| **Database** | PostgreSQL 16 (Tables: `enquiries`, `reviews`, `request_limits`) |
+| **Deployment / Cloud** | Render.com Infrastructure as Code ([`render.yaml`](./render.yaml)) |
+| **CI / Smoke Tests** | Native Node.js test runner (`npm test`) |
+
+---
+
+## 💻 Local Development
+
+### 1. Installation
+```bash
 npm ci
-npm run build
 ```
 
-For local service testing, provide a PostgreSQL `DATABASE_URL` and a `RATE_LIMIT_SALT` of at least 24 characters, then run `npm start`. Set `DATABASE_SSL=false` only for a trusted local database without TLS.
+### 2. Run Tests
+Runs syntax checks across all modules and executes the end-to-end integration smoke test suite:
+```bash
+npm test
+```
+
+### 3. Start Local Web Service
+Ensure you have a PostgreSQL database accessible, set the required environment variables, and launch:
+```bash
+export DATABASE_URL="postgres://user:password@localhost:5432/datta_guru_dev"
+export RATE_LIMIT_SALT="minimum-24-character-secret-salt-here"
+export DATABASE_SSL="false"
+npm start
+```
+
+---
+
+## 🌐 Multi-Environment Deployment (Render Blueprint)
+
+This repository includes a multi-environment blueprint configured in [`render.yaml`](./render.yaml):
+
+1. **Production Environment**:
+   - **Service**: `datta-guru-tech-production`
+   - **Branch**: `main`
+   - **Database**: `datta-guru-tech-production-db` (PostgreSQL 16)
+   - **Domain**: `dattagurutech.com`
+
+2. **Pre-Production (Staging) Environment**:
+   - **Service**: `datta-guru-tech-preproduction`
+   - **Branch**: `staging`
+   - **Database**: `datta-guru-tech-preproduction-db` (PostgreSQL 16)
+   - **Domain**: `staging.dattagurutech.com`
+
+To deploy, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository.
+
+---
+
+## 📄 License & Ownership
+
+© 2026 Datta Guru Tech Solution. All rights reserved.  
+Headquarters: 407/408, A-Wing, Sagar Tech Plaza, Andheri Kurla Road, Sakinaka, Andheri (East), Mumbai 400072.

@@ -1,14 +1,43 @@
 services:
+  # ==========================================
+  # 1. PRODUCTION ENVIRONMENT
+  # ==========================================
   - type: web
-    name: datta-guru-tech-preproduction
+    name: datta-guru-tech-production
     runtime: node
-    plan: free
+    plan: starter
+    branch: main
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
-        value: 22
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: datta-guru-tech-production-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "true"
+      - key: RATE_LIMIT_SALT
+        generateValue: true
+      - key: APP_ENV
+        value: production
+
+  # ==========================================
+  # 2. PRE-PRODUCTION (STAGING) ENVIRONMENT
+  # ==========================================
+  - type: web
+    name: datta-guru-tech-preproduction
+    runtime: node
+    plan: free
+    branch: staging
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: DATABASE_URL
         fromDatabase:
           name: datta-guru-tech-preproduction-db
@@ -21,6 +50,15 @@ services:
         value: preproduction
 
 databases:
+  # Production PostgreSQL Database
+  - name: datta-guru-tech-production-db
+    databaseName: datta_guru_production
+    user: datta_guru_production
+    plan: starter
+    postgresMajorVersion: "16"
+    region: oregon
+
+  # Pre-production / Staging PostgreSQL Database
   - name: datta-guru-tech-preproduction-db
     databaseName: datta_guru_preproduction
     user: datta_guru_preproduction
