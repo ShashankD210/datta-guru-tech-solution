@@ -198,13 +198,34 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
     try {
       const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
       if (url.pathname === '/healthz') {
-        try {
-          await pool.query('SELECT 1');
-          respond(response, 200, { ok: true });
-        } catch {
-          respond(response, 503, { error: 'Database unavailable.' });
+          try {
+            await pool.query('SELECT 1');
+            respond(response, 200, { ok: true });
+          } catch {
+            respond(response, 503, { error: 'Database unavailable.' });
+          }
+          return;
         }
-        return;
+        // New endpoint: return basic project info
+        if (url.pathname === '/api/info') {
+          if (request.method !== 'GET') {
+            respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+            return;
+          }
+          // Dynamically import the info module (avoids circular dependencies)
+          import('./src/info.js').then(async (mod) => {
+            try {
+              const info = await mod.getInfo();
+              respond(response, 200, info);
+            } catch (e) {
+              console.error('Info endpoint error:', e);
+              respond(response, 500, { error: 'Failed to load info.' });
+            }
+          }).catch((e) => {
+            console.error('Info module load error:', e);
+            respond(response, 500, { error: 'Info module unavailable.' });
+          });
+
       }
       if (url.pathname === '/api/enquiries') {
         if (request.method === 'POST') {
