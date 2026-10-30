@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { createRenderServer } from '../render-server.js';
 
-let limitCount = 0;
+const limits = new Map();
 const inserts = [];
+const reviewInserts = [];
 let databaseAvailable = true;
 const pool = {
   async query(sql, values = []) {
@@ -11,11 +12,31 @@ const pool = {
       return { rows: [{ '?column?': 1 }] };
     }
     if (sql.includes('INSERT INTO request_limits')) {
-      limitCount += 1;
-      return { rows: [{ count: limitCount }] };
+      const key = values[0] || 'default';
+      const c = (limits.get(key) || 0) + 1;
+      limits.set(key, c);
+      return { rows: [{ count: c }] };
     }
     if (sql.includes('INSERT INTO enquiries')) {
       inserts.push(values);
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('FROM reviews')) {
+      return {
+        rows: [
+          {
+            id: 'rev-1',
+            name: 'Client A',
+            company: 'Tech Corp',
+            rating: 5,
+            comment: 'Excellent infrastructure implementation and prompt support.',
+            created_at: new Date().toISOString(),
+          },
+        ],
+      };
+    }
+    if (sql.includes('INSERT INTO reviews')) {
+      reviewInserts.push(values);
       return { rows: [], rowCount: 1 };
     }
     throw new Error(`Unexpected SQL in smoke test: ${sql}`);
@@ -95,10 +116,44 @@ try {
   assert.equal(response.headers.get('retry-after'), '3600');
   assert.equal(inserts.length, 5);
 
+  // Test reviews API
+  let revRes = await fetch(`${base}/api/reviews`);
+  assert.equal(revRes.status, 200);
+  const revJson = await revRes.json();
+  assert.equal(revJson.ok, true);
+  assert.equal(revJson.reviews.length, 1);
+  assert.equal(revJson.reviews[0].name, 'Client A');
+
+  // Submit a review
+  const reviewBody = {
+    name: 'Rohit Sharma',
+    company: 'Prime Networks',
+    rating: 5,
+    comment: 'Exceptional service and quick response for our network audit.',
+    consent: true,
+  };
+  revRes = await fetch(`${base}/api/reviews`, {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.20' },
+    body: JSON.stringify(reviewBody),
+  });
+  assert.equal(revRes.status, 201);
+  assert.equal(reviewInserts.length, 1);
+  assert.equal(reviewInserts[0][1], 'Rohit Sharma');
+  assert.equal(reviewInserts[0][3], 5);
+
+  // Submit invalid review
+  revRes = await fetch(`${base}/api/reviews`, {
+    method: 'POST',
+    headers: { Origin: base, 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.20' },
+    body: JSON.stringify({ ...reviewBody, rating: 6 }),
+  });
+  assert.equal(revRes.status, 400);
+
   databaseAvailable = false;
   response = await fetch(`${base}/healthz`);
   assert.equal(response.status, 503);
-  console.log('PASS: Render static hosting, headers, API validation, origin, honeypot, persistence, rate limit, health check');
+  console.log('PASS: Render static hosting, headers, API validation, origin, honeypot, persistence, rate limit, reviews, health check');
 } finally {
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 }

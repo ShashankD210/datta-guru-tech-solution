@@ -154,6 +154,100 @@ async function handleEnquiry(request, response, pool, config) {
   }
 }
 
+async function handleGetReviews(request, response, pool) {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, company, rating, comment, created_at
+       FROM reviews
+       WHERE status = 'approved'
+       ORDER BY created_at DESC
+       LIMIT 30`,
+    );
+    respond(response, 200, { ok: true, reviews: result.rows || [] });
+  } catch (error) {
+    console.error('Fetch reviews failure:', error.message);
+    respond(response, 200, { ok: true, reviews: [] });
+  }
+}
+
+async function handlePostReview(request, response, pool, config) {
+  const origin = request.headers.origin;
+  let sameOrigin = false;
+  try {
+    const parsedOrigin = new URL(origin);
+    const forwardedProtocol = request.headers['x-forwarded-proto']?.split(',')[0].trim();
+    const protocol = forwardedProtocol || (request.socket.encrypted ? 'https' : 'http');
+    sameOrigin = parsedOrigin.origin === `${protocol}://${request.headers.host}`;
+  } catch {
+    sameOrigin = false;
+  }
+  if (!sameOrigin) {
+    respond(response, 403, { error: 'Cross-origin submissions are not allowed.' });
+    return;
+  }
+
+  const body = await readJsonBody(request, response);
+  if (!body) return;
+  if (body.website) {
+    respond(response, 200, { ok: true, reference: 'RECEIVED' });
+    return;
+  }
+
+  const { name, company = '', rating, comment, consent } = body;
+  const numRating = Number(rating);
+
+  if (
+    typeof name !== 'string' || name.trim().length < 2 || name.length > 120 ||
+    typeof company !== 'string' || company.length > 120 ||
+    !Number.isInteger(numRating) || numRating < 1 || numRating > 5 ||
+    typeof comment !== 'string' || comment.trim().length < 10 || comment.length > 2000 ||
+    consent !== true
+  ) {
+    respond(response, 400, { error: 'Please check all required fields, rating (1-5), and consent.' });
+    return;
+  }
+
+  if (config.rateLimitSalt.length < 24) {
+    respond(response, 503, { error: 'Review service security configuration incomplete.' });
+    return;
+  }
+
+  const forwardedFor = request.headers['x-forwarded-for']?.split(',')[0].trim();
+  const ip = forwardedFor || request.socket.remoteAddress || 'unknown';
+  const ipHash = createHash('sha256').update(`review|${ip}|${config.rateLimitSalt}`).digest('hex');
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  const id = randomUUID();
+
+  try {
+    const limit = await pool.query(
+      `INSERT INTO request_limits (ip_hash, hour_bucket, count)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (ip_hash, hour_bucket)
+       DO UPDATE SET count = request_limits.count + 1
+       RETURNING count`,
+      [ipHash, hourBucket],
+    );
+    if (!limit.rows[0] || limit.rows[0].count > 5) {
+      respond(response, 429, { error: 'Too many reviews submitted. Please try again later.' }, { 'Retry-After': '3600' });
+      return;
+    }
+
+    await pool.query(
+      `INSERT INTO reviews
+       (id, name, company, rating, comment, consent_at, environment, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
+      [id, name.trim(), company.trim(), numRating, comment.trim(), new Date().toISOString(), config.appEnv],
+    );
+    respond(response, 201, {
+      ok: true,
+      message: 'Thank you! Your review has been submitted and will appear once approved by our moderation team.',
+    });
+  } catch (error) {
+    console.error('PostgreSQL review submission failure:', error.message);
+    respond(response, 503, { error: 'Unable to save review at this time.' });
+  }
+}
+
 async function serveStatic(request, response, pathname) {
   let decodedPath;
   try {
@@ -213,21 +307,26 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
             respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
             return;
           }
-          // Dynamically import the info module (avoids circular dependencies)
-          import('./src/info.js').then(async (mod) => {
-            try {
-              const info = await mod.getInfo();
-              respond(response, 200, info);
-            } catch (e) {
-              console.error('Info endpoint error:', e);
-              respond(response, 500, { error: 'Failed to load info.' });
-            }
-          }).catch((e) => {
-            console.error('Info module load error:', e);
-            respond(response, 500, { error: 'Info module unavailable.' });
-          });
-
-      }
+          try {
+            const { getInfo } = await import('./src/info.js');
+            const info = await getInfo();
+            respond(response, 200, info);
+          } catch (e) {
+            console.error('Info endpoint error:', e);
+            respond(response, 500, { error: 'Failed to load info.' });
+          }
+          return;
+        }
+        if (url.pathname === '/api/reviews') {
+          if (request.method === 'GET') {
+            await handleGetReviews(request, response, pool);
+          } else if (request.method === 'POST') {
+            await handlePostReview(request, response, pool, config);
+          } else {
+            respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET, POST' });
+          }
+          return;
+        }
       if (url.pathname === '/api/enquiries') {
         if (request.method === 'POST') {
           await handleEnquiry(request, response, pool, config);

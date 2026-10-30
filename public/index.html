@@ -27,6 +27,7 @@
       <a href="#staffing">Staffing</a>
       <a href="#pricing">Rate Cards</a>
       <a href="#calculator">Estimator</a>
+      <a href="#reviews">Reviews</a>
       <a href="#contact">Contact</a>
     </div>
   </nav>
@@ -284,6 +285,65 @@
     </form>
   </section>
 
+  <!-- Client Reviews Section -->
+  <section class="wrap" id="reviews" aria-labelledby="reviews-title">
+    <h2 id="reviews-title">Customer Reviews &amp; Testimonials</h2>
+    <p class="note">Verified feedback from our partners and clients. Reviews are displayed after moderation and approval.</p>
+
+    <!-- Approved reviews grid -->
+    <div id="reviews-list" class="cards reviews-cards">
+      <!-- Loaded dynamically via reviews.js -->
+    </div>
+
+    <!-- Review submission form -->
+    <div class="panel review-form-panel" style="margin-top: 2.5rem;">
+      <h3>Submit a Review</h3>
+      <p class="small muted">Have you partnered with Datta Guru Tech Solution? Share your experience with us. To prevent spam and ensure authenticity, your review will be published once approved by our moderation team.</p>
+
+      <form id="review-form" novalidate>
+        <div class="form-grid">
+          <div>
+            <label for="review-name">Your name *</label>
+            <input id="review-name" name="name" autocomplete="name" required maxlength="120" placeholder="e.g. Rahul Sharma" />
+          </div>
+          <div>
+            <label for="review-company">Company / Organization (optional)</label>
+            <input id="review-company" name="company" autocomplete="organization" maxlength="120" placeholder="e.g. ABC Technologies" />
+          </div>
+          <div>
+            <label for="review-rating">Rating *</label>
+            <select id="review-rating" name="rating" required>
+              <option value="5">★★★★★ 5 - Excellent</option>
+              <option value="4">★★★★☆ 4 - Very Good</option>
+              <option value="3">★★★☆☆ 3 - Good</option>
+              <option value="2">★★☆☆☆ 2 - Fair</option>
+              <option value="1">★☆☆☆☆ 1 - Poor</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <label for="review-comment">Your review / feedback *</label>
+          <textarea id="review-comment" name="comment" rows="4" required maxlength="2000" placeholder="Share your experience working with Datta Guru Tech Solution..."></textarea>
+        </div>
+
+        <div class="visually-hidden" aria-hidden="true">
+          <label for="review-website">Leave this empty</label>
+          <input id="review-website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <label class="consent">
+          <input type="checkbox" id="review-consent" name="consent" required />
+          I confirm this is authentic feedback based on my genuine engagement, and I consent to its public display upon approval. *
+        </label>
+
+        <button type="submit" class="btn" id="submit-review">Submit Review for Approval</button>
+        <p id="review-status" role="status" aria-live="polite" class="status-msg"></p>
+        <p class="note small">Reviews undergo approval and compliance review before appearing publicly on the website.</p>
+      </form>
+    </div>
+  </section>
+
 </main>
 
 <footer id="contact">
@@ -304,5 +364,6 @@
 
 <script defer="" src="calculator.js"></script>
 <script defer src="enquiry.js"></script>
+<script defer src="reviews.js"></script>
 </body>
 </html>

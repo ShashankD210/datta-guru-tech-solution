@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check render-server.js && node --check public/calculator.js && node --check public/enquiry.js && node tests/render-smoke.mjs",
+    "test": "node --check render-server.js && node --check public/calculator.js && node --check public/enquiry.js && node --check public/reviews.js && node tests/render-smoke.mjs",
     "build": "npm test",
     "start": "node render-server.js"
   },
