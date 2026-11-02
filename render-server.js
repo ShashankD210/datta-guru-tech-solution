@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { isIP } from 'node:net';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import pg from 'pg';
@@ -37,6 +38,16 @@ const securityHeaders = {
 export async function cleanupExpiredRateLimits(pool) {
   const currentHour = Math.floor(Date.now() / 3600000);
   await pool.query('DELETE FROM request_limits WHERE hour_bucket < $1', [currentHour]);
+}
+
+export function getClientIp(request) {
+  const forwardedFor = request.headers['x-forwarded-for'];
+  const forwardedAddresses = typeof forwardedFor === 'string'
+    ? forwardedFor.split(',').map((address) => address.trim())
+    : [];
+  const proxyAddress = forwardedAddresses.at(-1);
+  if (proxyAddress && isIP(proxyAddress)) return proxyAddress;
+  return request.socket.remoteAddress || 'unknown';
 }
 
 function respond(response, status, data, headers = {}) {
@@ -129,8 +140,7 @@ async function handleEnquiry(request, response, pool, config) {
     return;
   }
 
-  const forwardedFor = request.headers['x-forwarded-for']?.split(',')[0].trim();
-  const ip = forwardedFor || request.socket.remoteAddress || 'unknown';
+  const ip = getClientIp(request);
   const ipHash = createHash('sha256').update(`${ip}|${config.rateLimitSalt}`).digest('hex');
   const hourBucket = Math.floor(Date.now() / 3600000);
   const id = randomUUID();
@@ -159,7 +169,7 @@ async function handleEnquiry(request, response, pool, config) {
     );
     respond(response, 201, { ok: true, reference });
   } catch (error) {
-    console.error('PostgreSQL enquiry failure:', error.message);
+    console.error('PostgreSQL enquiry failure:', error.code || error.name);
     respond(response, 503, { error: 'Unable to save enquiry at this time.' });
   }
 }
@@ -222,8 +232,7 @@ async function handlePostReview(request, response, pool, config) {
     return;
   }
 
-  const forwardedFor = request.headers['x-forwarded-for']?.split(',')[0].trim();
-  const ip = forwardedFor || request.socket.remoteAddress || 'unknown';
+  const ip = getClientIp(request);
   const ipHash = createHash('sha256').update(`review|${ip}|${config.rateLimitSalt}`).digest('hex');
   const hourBucket = Math.floor(Date.now() / 3600000);
   const id = randomUUID();
@@ -253,7 +262,7 @@ async function handlePostReview(request, response, pool, config) {
       message: 'Thank you! Your review has been submitted and will appear once approved by our moderation team.',
     });
   } catch (error) {
-    console.error('PostgreSQL review submission failure:', error.message);
+    console.error('PostgreSQL review submission failure:', error.code || error.name);
     respond(response, 503, { error: 'Unable to save review at this time.' });
   }
 }
@@ -299,7 +308,7 @@ async function serveStatic(request, response, pathname, staticRoot = root) {
 
 export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv] }) {
   const config = { rateLimitSalt: rateLimitSalt || '', appEnv, previewRoot };
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
       if (url.pathname === '/healthz') {
@@ -323,7 +332,7 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
             const info = await getInfo();
             respond(response, 200, info);
           } catch (e) {
-            console.error('Info endpoint error:', e);
+            console.error('Info endpoint failure:', e?.code || e?.name || 'Error');
             respond(response, 500, { error: 'Failed to load info.' });
           }
           return;
@@ -365,11 +374,16 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
       }
       await serveStatic(request, response, url.pathname);
     } catch (error) {
-      console.error('Render request failure:', error.message);
+      console.error('Render request failure:', error.code || error.name);
       if (!response.headersSent) respond(response, 500, { error: 'Unable to process request.' });
       else response.destroy(error);
     }
   });
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxHeadersCount = 100;
+  return server;
 }
 
 async function start() {
@@ -418,7 +432,7 @@ async function start() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   start().catch((error) => {
-    console.error('Failed to start Render service:', error.message);
+    console.error('Failed to start Render service:', error.code || error.name);
     process.exitCode = 1;
   });
 }

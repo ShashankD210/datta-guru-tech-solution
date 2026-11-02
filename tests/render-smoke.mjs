@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cleanupExpiredRateLimits, createRenderServer } from '../render-server.js';
+import { cleanupExpiredRateLimits, createRenderServer, getClientIp } from '../render-server.js';
 
 const limits = new Map();
 const inserts = [];
@@ -50,8 +50,20 @@ const pool = {
 
 await cleanupExpiredRateLimits(pool);
 assert.equal(rateLimitCleanupBuckets[0], Math.floor(Date.now() / 3600000));
+assert.equal(getClientIp({
+  headers: { 'x-forwarded-for': '198.51.100.99, 203.0.113.10' },
+  socket: { remoteAddress: '127.0.0.1' },
+}), '203.0.113.10');
+assert.equal(getClientIp({
+  headers: { 'x-forwarded-for': '198.51.100.99, invalid' },
+  socket: { remoteAddress: '127.0.0.1' },
+}), '127.0.0.1');
 
 const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'preproduction' });
+assert.equal(server.headersTimeout, 10_000);
+assert.equal(server.requestTimeout, 30_000);
+assert.equal(server.keepAliveTimeout, 5_000);
+assert.equal(server.maxHeadersCount, 100);
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const body = {
@@ -62,9 +74,9 @@ const body = {
   message: 'Please contact us about cloud support.',
   consent: true,
 };
-const submit = (data = body, origin = base) => fetch(`${base}/api/enquiries`, {
+const submit = (data = body, origin = base, forwardedFor = '198.51.100.10, 203.0.113.10') => fetch(`${base}/api/enquiries`, {
   method: 'POST',
-  headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.10' },
+  headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Forwarded-For': forwardedFor },
   body: JSON.stringify(data),
 });
 
@@ -148,7 +160,7 @@ try {
   assert.equal(inserts[0][3], 'test@example.com');
 
   for (let index = 0; index < 4; index += 1) {
-    response = await submit();
+    response = await submit(body, base, '192.0.2.77, 203.0.113.10');
     assert.equal(response.status, 201);
   }
   response = await submit();

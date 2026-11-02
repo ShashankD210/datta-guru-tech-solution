@@ -13,6 +13,8 @@ The source currently implements:
 - TLS for PostgreSQL, required by the server configuration; certificate validation uses Node.js defaults. Both Render services set `DATABASE_SSL=true`.
 - Response headers including CSP, frame restrictions, `nosniff`, referrer policy, and HSTS. HSTS is one year and does not request `includeSubDomains` or preload because control of every subdomain has not been verified.
 - Request size and field validation, same-origin checks for submissions, parameterized SQL, a salted hash for the rate-limit key, and pending-by-default review submissions.
+- Server request/header timeouts and a header-count limit to reduce slow-client and oversized-header resource exhaustion.
+- Rate limiting selects the rightmost valid IP in `X-Forwarded-For`, falling back to the socket address. This is safe only when the trusted Render ingress overwrites or appends the actual client address; verify this provider behavior before relying on IP-based abuse controls.
 - A health endpoint that reports database unavailability and a review endpoint that returns an error status on database failure rather than a success-shaped empty result.
 - Smoke tests executed by `npm test` / `npm run build`.
 
@@ -29,11 +31,15 @@ Complete and record these checks separately for **production** and **preproducti
 5. **Backups and recovery:** confirm backup frequency, retention, access, and restore procedure against the chosen service plan. Perform and record a restore test before relying on backups. Do not claim a recovery point or recovery time objective until tested.
 6. **Logs and incident response:** identify the provider logs available, their region, access, retention, and export procedure. Avoid logging submitted form fields, credentials, or raw personal data. Assign an incident owner and escalation contacts, preserve evidence, rehearse containment/recovery, and assess notification duties promptly after an incident.
 7. **Retention and data requests:** enquiries are manually managed with no fixed automatic expiry; approved reviews remain until withdrawn; hashed rate-limit records are swept after their hourly bucket expires. There is no authenticated administrative workflow for enquiries/reviews. The business owner and counsel must define manual review/deletion procedures for enquiries and reviews and test requests for access/correction/deletion where applicable before claiming those processes are operational. The five-minute in-process cleanup interval is best-effort and does not apply to hosting/network logs.
-8. **Supply chain and release:** protect `main` and `staging` with pull-request review, required CI checks, and restricted direct pushes. Enable GitHub secret scanning and dependency alerts where available; review and remediate findings. These repository settings must be enabled in GitHub and are not configured by this application.
+8. **Supply chain and release:** CI pins GitHub Actions to immutable commit SHAs and Dependabot is configured for weekly npm/Actions update PRs. GitHub repository settings now require SHA-pinned actions, allow only `actions/checkout` and `actions/setup-node`, and have Dependabot alerts and security updates enabled. Protect `main` and `staging` with pull-request review, required CI checks, and restricted direct pushes. GitHub API checks found branch protection unavailable on the current private-repository plan and code scanning is not enabled; enable suitable alternatives or upgrade the plan.
 9. **Public assets:** verify both preview folders contain public site content only; never place environment files, private exports, or test data in deployed static folders.
 10. **Plan suitability:** preproduction currently uses Render free plans. The preproduction database may expire under provider plan rules; verify current expiry and backups in Render and use synthetic data only. Select an appropriate paid plan if continuity, backups, or retention require it.
 
 Do not accept real personal data in a newly provisioned environment until its database connection, access permissions, provider settings, privacy notice, retention process, and incident contacts have been checked.
+
+## Live deployment status
+
+On 2 November 2026, HTTPS checks to the configured production and preproduction Render service hostnames returned `404` with `x-render-routing: no-server`. No live application instance was available to verify. Source changes and Blueprint settings in this repository must not be treated as active production controls until the Render services are provisioned/resumed, deployed from `main` and `staging`, and their health checks and database connections are confirmed.
 
 ## Privacy and India-law readiness
 
