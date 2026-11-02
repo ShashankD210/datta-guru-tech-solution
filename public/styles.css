@@ -99,6 +99,68 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   border-bottom-color: var(--gold);
   color: var(--gold);
 }
+.service-menu {
+  position: relative;
+  display: block;
+}
+.service-menu summary {
+  display: flex;
+  align-items: center;
+  color: var(--navy);
+  cursor: pointer;
+  font-weight: 650;
+  padding: .4rem 0;
+  border-bottom: 2px solid transparent;
+  list-style: none;
+  transition: border-color .2s, color .2s;
+}
+.service-menu summary::-webkit-details-marker { display: none; }
+.service-menu summary::after {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-.12rem) rotate(45deg);
+  transition: transform .2s ease;
+  margin-left: .35rem;
+}
+.service-menu[open] summary::after {
+  transform: translateY(.1rem) rotate(225deg);
+}
+.service-menu summary:hover,
+.service-menu[open] summary {
+  border-bottom-color: var(--gold);
+  color: var(--gold);
+}
+.service-submenu {
+  position: absolute;
+  top: calc(100% + .5rem);
+  right: 0;
+  z-index: 20;
+  min-width: 13rem;
+  padding: .45rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  box-shadow: 0 12px 30px rgba(15,23,42,.18);
+}
+.links .service-submenu a {
+  display: block;
+  padding: .65rem .8rem;
+  border: 0;
+  border-radius: .45rem;
+  white-space: nowrap;
+}
+.links .service-submenu a:hover,
+.links .service-submenu a:focus-visible {
+  background: var(--bg);
+  color: var(--gold);
+}
+.service-menu summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
 
 @keyframes logo-float {
   0%, 100% { transform: translateY(0) rotate(0); }

@@ -118,14 +118,11 @@ graph LR
   - **Company**: Leadership profile of Shashank Deshpande (15+ yrs experience), circular avatar, and Mumbai HQ.
   - **Partners**: Strategic corporate alliances (Aletheia Technologies & Infotech), vendor ecosystem (AWS, Azure, GCP, Cisco, Fortinet, HPE), and SI/CSP/AMC engagement models.
   - **Services**: IT Infrastructure, Cybersecurity, GRC, Cloud, and the 4-step delivery lifecycle.
-  - **Staffing**: L1/L2 Engineer, L3 Network Engineer, and Infrastructure Architect profiles.
-  - **Pricing**: Indicative monthly planning rates.
-  - **Estimator**: Real-time client-side cost calculator.
+  - **Rate Card**: Downloadable service catalog and indicative rates PDF.
   - **Reviews**: Moderated client feedback cards and new submission modal.
   - **FAQ**: Interactive accordion addressing SLA, deployment timelines, and compliance.
   - **Contact**: Secure consultation form and footer details.
 - **`styles.css`**: Light & glossy design system utilizing modern CSS custom properties, backdrop blur, CSS grid, and responsive breakpoints.
-- **`calculator.js`**: Pure client-side estimation engine. Zero server round-trips for private calculations.
 - **`enquiry.js`**: Asynchronous submission controller with real-time field validation and animated status badges.
 - **`reviews.js`**: Fetches verified approved testimonials (`GET /api/reviews`) and handles submission of new feedback.
 

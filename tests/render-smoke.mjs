@@ -65,7 +65,18 @@ try {
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.match(await response.text(), /Request a Consultation/);
+  const homepage = await response.text();
+  assert.match(homepage, /Request a Consultation/);
+  assert.doesNotMatch(homepage, /Project Cost Estimator|id="calculator"|calculator\.js/);
+  assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
+  assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
+  assert.match(homepage, /<details class="service-menu">\s*<summary>Services<\/summary>[\s\S]*?<a href="#services">Service Overview<\/a>[\s\S]*?>Pricing<\/a>[\s\S]*?<\/details>/);
+  assert.match(homepage, /styles\.css\?v=services-dropdown/);
+
+  response = await fetch(`${base}/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
 
   response = await fetch(`${base}/api/enquiries`);
   assert.equal(response.status, 405);

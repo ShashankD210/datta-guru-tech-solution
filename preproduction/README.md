@@ -12,3 +12,5 @@ Configure these values in the preproduction host's environment settings:
 - `RATE_LIMIT_SALT` with a unique, randomly generated value of at least 24 characters
 
 Use synthetic test data only. Do not reuse production credentials, database, or rate-limit salt, and do not commit populated environment files or secrets.
+
+The preproduction service catalog and rate card is in [pricing/](./pricing/).

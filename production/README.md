@@ -10,3 +10,5 @@ Configure these values in the production host's environment settings:
 - `RATE_LIMIT_SALT` with a unique, randomly generated value of at least 24 characters
 
 Do not reuse preproduction credentials, database, or rate-limit salt. Do not commit populated environment files or secrets. Confirm production hosting costs, backups, retention, and operational requirements before applying the Blueprint.
+
+The production service catalog and rate card is in [pricing/](./pricing/).

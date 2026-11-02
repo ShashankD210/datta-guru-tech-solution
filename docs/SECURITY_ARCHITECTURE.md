@@ -116,7 +116,6 @@ We perform continuous threat modeling across our system attack surface utilizing
   $$\text{ip\_hash} = \text{SHA-256}(\text{IP} \parallel \text{RATE\_LIMIT\_SALT})$$
   The original IP is never persisted in rate-limiting tables and cannot be reversed by third parties.
 - **Encryption at Rest**: PostgreSQL volumes on Render/cloud providers utilize **AES-256** full-disk hardware encryption.
-- **Zero-Storage Estimator**: The Project Cost Estimator executes entirely in the client's local browser memory. Zero user inputs or commercial sizing data are transmitted across the wire.
 
 ### Layer 6: DevSecOps & Supply Chain Security
 - **Zero Third-Party Runtime Dependencies**: The core server (`render-server.js`) utilizes only Node.js native core modules (`http`, `crypto`, `fs`, `url`) and the battle-tested official PostgreSQL driver (`pg`).
