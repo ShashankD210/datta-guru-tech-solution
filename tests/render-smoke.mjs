@@ -71,7 +71,7 @@ try {
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.match(homepage, /<details class="service-menu">\s*<summary>Services<\/summary>[\s\S]*?<a href="#services">Service Overview<\/a>[\s\S]*?>Pricing<\/a>[\s\S]*?<\/details>/);
-  assert.match(homepage, /styles\.css\?v=services-dropdown/);
+  assert.match(homepage, /styles\.css\?v=services-dropdown-polish/);
 
   response = await fetch(`${base}/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
   assert.equal(response.status, 200);
