@@ -1,0 +1,14 @@
+# Preproduction environment
+
+This folder contains a preproduction environment-variable template and setup notes. The root [`render.yaml`](../render.yaml) defines the preproduction Render service and PostgreSQL database; these files do not provision or modify hosted resources.
+
+For deployment steps and limitations, see [RENDER_DEPLOY.md](./RENDER_DEPLOY.md).
+
+Configure these values in the preproduction host's environment settings:
+
+- `APP_ENV=preproduction`
+- `DATABASE_URL` with the preproduction-only PostgreSQL connection string
+- `DATABASE_SSL=true` for a TLS-enabled database
+- `RATE_LIMIT_SALT` with a unique, randomly generated value of at least 24 characters
+
+Use synthetic test data only. Do not reuse production credentials, database, or rate-limit salt, and do not commit populated environment files or secrets.

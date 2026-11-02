@@ -4,6 +4,8 @@ Official web application, API services, and infrastructure platform for **Datta 
 
 Associated with **Aletheia Technologies Pvt Ltd** and **Aletheia Infotech Pvt Ltd**.
 
+Environment-specific variable templates and setup notes are available in [`preproduction/`](./preproduction/) and [`production/`](./production/). Keep credentials, databases, and `RATE_LIMIT_SALT` values isolated; store real secrets in the hosting provider, not in the repository. These files document configuration and do not themselves provision hosted resources.
+
 ---
 
 ## 📖 System Architecture & Technical Specifications
@@ -79,6 +81,8 @@ This repository includes a multi-environment blueprint configured in [`render.ya
    - **Domain**: `staging.dattagurutech.com`
 
 To deploy, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository.
+
+For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./preproduction/RENDER_DEPLOY.md).
 
 ---
 
