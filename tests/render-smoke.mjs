@@ -43,7 +43,7 @@ const pool = {
   },
 };
 
-const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'test' });
+const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'preproduction' });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const body = {
@@ -77,6 +77,19 @@ try {
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/pdf/);
   assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+
+  response = await fetch(`${base}/preview/`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /Request a Consultation/);
+
+  response = await fetch(`${base}/preview/styles.css?v=services-dropdown-polish`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/css/);
+
+  response = await fetch(`${base}/preview/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /application\/pdf/);
 
   response = await fetch(`${base}/api/enquiries`);
   assert.equal(response.status, 405);
@@ -164,7 +177,24 @@ try {
   databaseAvailable = false;
   response = await fetch(`${base}/healthz`);
   assert.equal(response.status, 503);
-  console.log('PASS: Render static hosting, headers, API validation, origin, honeypot, persistence, rate limit, reviews, health check');
+  console.log('PASS: Render site and preproduction preview, headers, APIs, validation, origin, persistence, rate limit, reviews, health check');
 } finally {
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
+
+const productionPreviewServer = createRenderServer({
+  pool,
+  rateLimitSalt: 'a'.repeat(32),
+  appEnv: 'production',
+});
+await new Promise((resolve) => productionPreviewServer.listen(0, '127.0.0.1', resolve));
+const productionPreviewUrl = `http://127.0.0.1:${productionPreviewServer.address().port}/preview/`;
+try {
+  const response = await fetch(productionPreviewUrl);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /Request a Consultation/);
+  console.log('PASS: Production preview is served from its environment folder');
+} finally {
+  await new Promise((resolve, reject) => productionPreviewServer.close((error) => error ? reject(error) : resolve()));
 }

@@ -14,3 +14,5 @@ Configure these values in the preproduction host's environment settings:
 Use synthetic test data only. Do not reuse production credentials, database, or rate-limit salt, and do not commit populated environment files or secrets.
 
 The preproduction service catalog and rate card is in [pricing/](./pricing/).
+
+The preproduction website preview is generated into [preview/](./preview/) during the build and is served at `/preview/` on the preproduction service.

@@ -8,6 +8,10 @@ import pg from 'pg';
 
 const { Pool } = pg;
 const root = fileURLToPath(new URL('./public/', import.meta.url));
+const previewRoots = {
+  production: fileURLToPath(new URL('./production/preview/', import.meta.url)),
+  preproduction: fileURLToPath(new URL('./preproduction/preview/', import.meta.url)),
+};
 const maxBodyBytes = 8192;
 const allowedServices = new Set(['infrastructure', 'cybersecurity', 'grc', 'staffing', 'cloud', 'other']);
 const mimeTypes = {
@@ -249,7 +253,7 @@ async function handlePostReview(request, response, pool, config) {
   }
 }
 
-async function serveStatic(request, response, pathname) {
+async function serveStatic(request, response, pathname, staticRoot = root) {
   let decodedPath;
   try {
     decodedPath = decodeURIComponent(pathname);
@@ -259,8 +263,8 @@ async function serveStatic(request, response, pathname) {
   }
 
   const requestedPath = decodedPath === '/' ? '/index.html' : decodedPath;
-  const filePath = resolve(root, `.${requestedPath}`);
-  const relativePath = relative(root, filePath);
+  const filePath = resolve(staticRoot, `.${requestedPath}`);
+  const relativePath = relative(staticRoot, filePath);
   if (relativePath.startsWith(`..${sep}`) || relativePath === '..') {
     respond(response, 404, { error: 'Not found.' });
     return;
@@ -288,8 +292,8 @@ async function serveStatic(request, response, pathname) {
   }
 }
 
-export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction' }) {
-  const config = { rateLimitSalt: rateLimitSalt || '', appEnv };
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv] }) {
+  const config = { rateLimitSalt: rateLimitSalt || '', appEnv, previewRoot };
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
@@ -338,6 +342,19 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
       }
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET, HEAD' });
+        return;
+      }
+      if (url.pathname === '/preview') {
+        response.writeHead(308, { ...securityHeaders, Location: '/preview/', 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
+      if (url.pathname.startsWith('/preview/')) {
+        if (!config.previewRoot) {
+          respond(response, 404, { error: 'Preview not available for this environment.' });
+          return;
+        }
+        await serveStatic(request, response, url.pathname.slice('/preview'.length), config.previewRoot);
         return;
       }
       await serveStatic(request, response, url.pathname);
