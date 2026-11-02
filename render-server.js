@@ -31,8 +31,13 @@ const securityHeaders = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
-  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'Strict-Transport-Security': 'max-age=31536000',
 };
+
+export async function cleanupExpiredRateLimits(pool) {
+  const currentHour = Math.floor(Date.now() / 3600000);
+  await pool.query('DELETE FROM request_limits WHERE hour_bucket < $1', [currentHour]);
+}
 
 function respond(response, status, data, headers = {}) {
   response.writeHead(status, {
@@ -170,8 +175,8 @@ async function handleGetReviews(request, response, pool) {
     );
     respond(response, 200, { ok: true, reviews: result.rows || [] });
   } catch (error) {
-    console.error('Fetch reviews failure:', error.message);
-    respond(response, 200, { ok: true, reviews: [] });
+    console.error('Fetch reviews failure:', error.code || error.name);
+    respond(response, 503, { error: 'Unable to load reviews at this time.' });
   }
 }
 
@@ -301,7 +306,8 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
           try {
             await pool.query('SELECT 1');
             respond(response, 200, { ok: true });
-          } catch {
+          } catch (error) {
+            console.error('Health check database failure:', error.code || error.name);
             respond(response, 503, { error: 'Database unavailable.' });
           }
           return;
@@ -371,26 +377,38 @@ async function start() {
   if (!process.env.RATE_LIMIT_SALT || process.env.RATE_LIMIT_SALT.length < 24) {
     throw new Error('RATE_LIMIT_SALT must contain at least 24 characters.');
   }
+  const appEnv = process.env.APP_ENV || 'preproduction';
 
   const schema = await readFile(new URL('./render-schema.sql', import.meta.url), 'utf8');
+  if (appEnv !== 'development' && process.env.DATABASE_SSL !== 'true') {
+    throw new Error('DATABASE_SSL must be true for hosted environments.');
+  }
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+    ssl: process.env.DATABASE_SSL === 'true',
     max: 10,
   });
   await pool.query(schema);
   await access(root);
+  await cleanupExpiredRateLimits(pool);
+  const rateLimitCleanupTimer = setInterval(() => {
+    cleanupExpiredRateLimits(pool).catch((error) => {
+      console.error('Rate-limit cleanup failure:', error.code || error.name);
+    });
+  }, 5 * 60 * 1000);
+  rateLimitCleanupTimer.unref();
 
   const server = createRenderServer({
     pool,
     rateLimitSalt: process.env.RATE_LIMIT_SALT,
-    appEnv: process.env.APP_ENV || 'preproduction',
+    appEnv,
   });
   server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
     console.log(`Render web service listening on port ${process.env.PORT || 10000}`);
   });
 
   const shutdown = async () => {
+    clearInterval(rateLimitCleanupTimer);
     server.close();
     await pool.end();
   };

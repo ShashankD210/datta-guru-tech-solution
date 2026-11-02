@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
-import { createRenderServer } from '../render-server.js';
+import { cleanupExpiredRateLimits, createRenderServer } from '../render-server.js';
 
 const limits = new Map();
 const inserts = [];
 const reviewInserts = [];
+const rateLimitCleanupBuckets = [];
 let databaseAvailable = true;
 const pool = {
   async query(sql, values = []) {
     if (sql === 'SELECT 1') {
       if (!databaseAvailable) throw new Error('Database unavailable');
       return { rows: [{ '?column?': 1 }] };
+    }
+    if (sql.includes('DELETE FROM request_limits')) {
+      rateLimitCleanupBuckets.push(values[0]);
+      return { rows: [], rowCount: 0 };
     }
     if (sql.includes('INSERT INTO request_limits')) {
       const key = values[0] || 'default';
@@ -43,6 +48,9 @@ const pool = {
   },
 };
 
+await cleanupExpiredRateLimits(pool);
+assert.equal(rateLimitCleanupBuckets[0], Math.floor(Date.now() / 3600000));
+
 const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'preproduction' });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -65,6 +73,7 @@ try {
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
   const homepage = await response.text();
   assert.match(homepage, /Request a Consultation/);
   assert.doesNotMatch(homepage, /Project Cost Estimator|id="calculator"|calculator\.js/);
@@ -72,6 +81,13 @@ try {
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.match(homepage, /<details class="service-menu">\s*<summary>Services<\/summary>[\s\S]*?<a href="#services">Service Overview<\/a>[\s\S]*?>Pricing<\/a>[\s\S]*?<\/details>/);
   assert.match(homepage, /styles\.css\?v=services-dropdown-polish/);
+
+  response = await fetch(`${base}/privacy.html`);
+  assert.equal(response.status, 200);
+  const privacyNotice = await response.text();
+  assert.match(privacyNotice, /When you submit an enquiry, we collect your name/);
+  assert.match(privacyNotice, /current deployment configuration specifies Oregon, United States/);
+  assert.match(privacyNotice, /Enquiry records are not automatically deleted and are managed manually/);
 
   response = await fetch(`${base}/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
   assert.equal(response.status, 200);
@@ -147,6 +163,15 @@ try {
   assert.equal(revJson.ok, true);
   assert.equal(revJson.reviews.length, 1);
   assert.equal(revJson.reviews[0].name, 'Client A');
+
+  const originalQuery = pool.query;
+  pool.query = async (sql, values) => {
+    if (sql.includes('FROM reviews')) throw new Error('Database unavailable');
+    return originalQuery(sql, values);
+  };
+  revRes = await fetch(`${base}/api/reviews`);
+  assert.equal(revRes.status, 503);
+  pool.query = originalQuery;
 
   // Submit a review
   const reviewBody = {

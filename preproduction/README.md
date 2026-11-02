@@ -11,7 +11,7 @@ Configure these values in the preproduction host's environment settings:
 - `DATABASE_SSL=true` for a TLS-enabled database
 - `RATE_LIMIT_SALT` with a unique, randomly generated value of at least 24 characters
 
-Use synthetic test data only. Do not reuse production credentials, database, or rate-limit salt, and do not commit populated environment files or secrets.
+Use synthetic test data only. Do not reuse production credentials, database, or rate-limit salt, and do not commit populated environment files or secrets. The server requires TLS with certificate validation for PostgreSQL. Confirm the preproduction database's expiry, backup, region, access, and retention settings in Render; see the [security checklist](../docs/SECURITY_ARCHITECTURE.md).
 
 The preproduction service catalog and rate card is in [pricing/](./pricing/).
 

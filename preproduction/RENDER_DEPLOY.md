@@ -5,7 +5,7 @@ The Render Blueprint creates a Node web service and a PostgreSQL database for **
 ## Deploy the Blueprint
 
 1. In Render, create a Blueprint from this repository and select the `main` branch.
-2. Review and apply `render.yaml`. It creates a free web service and free PostgreSQL database in Oregon; the Blueprint wires the database's internal connection string into `DATABASE_URL`.
+2. Review and apply `render.yaml`. It creates a free web service and free PostgreSQL database in Oregon; the Blueprint wires the database's internal connection string into `DATABASE_URL`. Confirm provider region, networking, TLS certificate validation, backups, logs, retention, and current plan limits in Render before processing real personal data.
 3. Confirm `APP_ENV=preproduction`, generated `RATE_LIMIT_SALT`, `DATABASE_SSL=true`, build command `npm ci && npm run build`, start command `npm start`, and health check `/healthz`.
 4. Wait for the service deployment. At startup the service creates the tables and indexes from [`render-schema.sql`](../render-schema.sql) using `CREATE TABLE IF NOT EXISTS`.
 5. Confirm `/healthz` returns `200`, the homepage loads, `GET /api/enquiries` returns `405`, and a consented test enquiry returns `201`.
@@ -25,4 +25,4 @@ npm ci
 npm start
 ```
 
-For a local database without TLS, set `DATABASE_SSL=false`.
+The application requires TLS for its database connection and validates certificates using Node.js defaults. Use a TLS-enabled database with a certificate trusted by the runtime. Do not disable certificate validation to work around a provider or certificate problem.

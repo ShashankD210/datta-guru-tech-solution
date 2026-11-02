@@ -1,170 +1,54 @@
-# Datta Guru Tech Solution — Enterprise Security Architecture & Defense-in-Depth Framework
+# Security architecture and operational readiness
 
-This document outlines the **Security Architecture, Threat Model, Cryptographic Controls, and Compliance Posture** for the **Datta Guru Tech Solution** digital platform. 
+**Last reviewed:** 2 November 2026
+**Scope:** Datta Guru Tech Solution website, Render production (`main`) and preproduction (`staging`).
 
-As a specialized provider in **IT Infrastructure, Cybersecurity (VAPT), and GRC Advisory**, our systems are engineered under a **Secure-by-Design** and **Zero Trust Architecture (ZTA)** paradigm.
+This document separates controls visible in this repository from hosting settings and operating procedures that still need verification. A code setting is not evidence that a provider-side control is enabled. This document is not legal advice, an audit report, or a claim of certification or regulatory compliance.
 
----
+## Current application controls
 
-## 1. Executive Security Blueprint
+The source currently implements:
 
-The security architecture employs a **7-Layer Defense-in-Depth model** to ensure that the failure of any single protective barrier does not compromise system integrity, availability, or customer data confidentiality.
+- Separate production and preproduction services, database connection strings, `APP_ENV` values, and generated rate-limit salts in [`render.yaml`](../render.yaml).
+- TLS for PostgreSQL, required by the server configuration; certificate validation uses Node.js defaults. Both Render services set `DATABASE_SSL=true`.
+- Response headers including CSP, frame restrictions, `nosniff`, referrer policy, and HSTS. HSTS is one year and does not request `includeSubDomains` or preload because control of every subdomain has not been verified.
+- Request size and field validation, same-origin checks for submissions, parameterized SQL, a salted hash for the rate-limit key, and pending-by-default review submissions.
+- A health endpoint that reports database unavailability and a review endpoint that returns an error status on database failure rather than a success-shaped empty result.
+- Smoke tests executed by `npm test` / `npm run build`.
 
-```mermaid
-graph TD
-    subgraph "Untrusted Zone (Public Internet)"
-        Attacker["Potential Threat Actors / Bots / Scrapers"]
-        Client["Legitimate Corporate Clients"]
-    end
+The application creates tables and indexes at startup using the database connection supplied as `DATABASE_URL`. That connection therefore needs schema-management privileges; a least-privilege runtime database role is **not** currently established. Production and preproduction data are segregated in configuration, but actual service/database creation and permissions must be checked in Render.
 
-    subgraph "Layer 1: Edge & Perimeter Defense"
-        EdgeDNS["DNSSEC & Anycast DNS"]
-        WAF["Edge WAF & DDoS Shield (Cloudflare / Render Edge)"]
-        TLS["Enforced TLS 1.3 / Strict-Transport-Security (HSTS)"]
-    end
+## Required deployment checks
 
-    subgraph "Layer 2: Network Segmentation & Transport Security"
-        IngressProxy["Reverse Proxy / SSL Termination"]
-        PrivateVPC["Isolated Private Network (No public DB ingress)"]
-    end
+Complete and record these checks separately for **production** and **preproduction** in the hosting provider before using either environment for personal data:
 
-    subgraph "Layer 3: Application Security & OWASP Top 10 Defenses"
-        CSP["Content Security Policy & Frame Isolation"]
-        Honeypot["Anti-Automation Honeypot Trap"]
-        RateLimiter["Sliding-Window Salted IP Hash Limiter"]
-        Validator["Schema & Input Sanitizer (Size & Format Guards)"]
-    end
+1. **Identity and access:** require MFA for GitHub, Render, DNS, and any operational accounts; use named users, minimum necessary roles, promptly remove departing users, and review access at least quarterly. Restrict who can change production environment variables and deploy production.
+2. **Environment separation:** verify the production and preproduction services use different databases, credentials, salts, and access grants. Preproduction must contain synthetic data only. Do not copy production submissions into it.
+3. **Database and transport:** verify the database is not publicly reachable, the connection is TLS-protected, certificate verification succeeds, and the hosting provider's encryption-at-rest controls and key-management terms are documented. Do not disable certificate validation to work around TLS issues.
+4. **Location and processors:** verify the actual service and database regions, provider subprocessors, support access, transfer terms, and customer/contractual requirements. The Blueprint currently specifies Oregon; this is configuration, not confirmation of the deployed location or a legal transfer assessment.
+5. **Backups and recovery:** confirm backup frequency, retention, access, and restore procedure against the chosen service plan. Perform and record a restore test before relying on backups. Do not claim a recovery point or recovery time objective until tested.
+6. **Logs and incident response:** identify the provider logs available, their region, access, retention, and export procedure. Avoid logging submitted form fields, credentials, or raw personal data. Assign an incident owner and escalation contacts, preserve evidence, rehearse containment/recovery, and assess notification duties promptly after an incident.
+7. **Retention and data requests:** enquiries are manually managed with no fixed automatic expiry; approved reviews remain until withdrawn; hashed rate-limit records are swept after their hourly bucket expires. There is no authenticated administrative workflow for enquiries/reviews. The business owner and counsel must define manual review/deletion procedures for enquiries and reviews and test requests for access/correction/deletion where applicable before claiming those processes are operational. The five-minute in-process cleanup interval is best-effort and does not apply to hosting/network logs.
+8. **Supply chain and release:** protect `main` and `staging` with pull-request review, required CI checks, and restricted direct pushes. Enable GitHub secret scanning and dependency alerts where available; review and remediate findings. These repository settings must be enabled in GitHub and are not configured by this application.
+9. **Public assets:** verify both preview folders contain public site content only; never place environment files, private exports, or test data in deployed static folders.
+10. **Plan suitability:** preproduction currently uses Render free plans. The preproduction database may expire under provider plan rules; verify current expiry and backups in Render and use synthetic data only. Select an appropriate paid plan if continuity, backups, or retention require it.
 
-    subgraph "Layer 4: Identity, Access & Moderation"
-        RBAC["Principle of Least Privilege (DB Roles)"]
-        ModerationGate["Review Moderation Gate (Pending-by-Default)"]
-    end
+Do not accept real personal data in a newly provisioned environment until its database connection, access permissions, provider settings, privacy notice, retention process, and incident contacts have been checked.
 
-    subgraph "Layer 5: Data Security & Cryptography"
-        DataTransit["Encrypted in Transit (TLS 1.3 / AES-GCM)"]
-        DataRest["Encrypted at Rest (AES-256 Storage Engine)"]
-        Anonymization["SHA-256 Irreversible Salted IP Pseudonymization"]
-    end
+## Privacy and India-law readiness
 
-    subgraph "Layer 6: DevSecOps & Supply Chain Security"
-        Lockfile["Pinned Package Signatures (package-lock.json)"]
-        Audit["Zero-Vulnerability Vulnerability Scanning (npm audit)"]
-        EnvSecrets["Decoupled Runtime Secret Store (No Secrets in Git)"]
-    end
+The site processes enquiry name, email, optional phone, service interest, and message. Enquiry records are not automatically deleted; they require manual lifecycle management. Review submissions include the submitter's name, optional company, rating, and comment; an approved review is publicly displayed and retained until withdrawn. Consent timestamps and environment labels are stored. Rate limiting stores a salted hash rather than the submitted IP in the application's `request_limits` table; prior hourly buckets are deleted by an in-process sweep every five minutes. Hosting/network logs may have separate handling and retention.
 
-    subgraph "Layer 7: Governance, Risk & Compliance (GRC)"
-        ISO["ISO 27001:2022 ISMS Control Alignment"]
-        DPDP["India Digital Personal Data Protection (DPDP) Act 2023"]
-        AuditLog["Immutable Event & Query Audit Trails"]
-    end
+The [privacy notice](../public/privacy.html) describes these purposes and a contact route. Before production use, the business should verify the responsible legal entity and contact details, third-party hosting disclosures, actual storage/transfer locations, a concrete retention schedule, the request-handling process, and the exact consent language. The published contact email is a request contact; do not describe it as a formally appointed statutory officer unless that appointment has been made.
 
-    Client --> EdgeDNS --> WAF --> TLS --> IngressProxy
-    Attacker -.->|DDoS / Exploits Blocked| WAF
-    IngressProxy --> CSP --> Honeypot --> RateLimiter --> Validator
-    Validator --> PrivateVPC --> RBAC --> ModerationGate
-    ModerationGate --> DataTransit --> DataRest
-```
+For India, counsel should assess the Digital Personal Data Protection Act, 2023, the notified DPDP Rules and their commencement/transition dates, and any applicable sector or contract requirements. Requirements may commence in phases; confirm the Gazette notifications applicable on the date of processing rather than assuming every provision is already effective. Build consent, notice, rights-request, security-safeguard, processor, and breach-response processes to the applicable requirements.
 
----
+Separately, review the [CERT-In Directions under section 70B](https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf) and current official guidance with counsel and the hosting provider. They include specified cyber-incident reporting and log-retention directions for entities in scope. Confirm applicability, covered incident types, reporting contacts, and whether provider logs satisfy the relevant retention and availability needs; do not assume application logs alone are sufficient.
 
-## 2. Threat Modeling & STRIDE Matrix
+### Official references
 
-We perform continuous threat modeling across our system attack surface utilizing the **Microsoft STRIDE methodology**:
+- [Digital Personal Data Protection Act, 2023 — India Code](https://www.indiacode.nic.in/)
+- [MeitY Data Protection Framework](https://www.meity.gov.in/data-protection-framework)
+- [CERT-In Directions, 28 April 2022](https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf)
 
-| Threat Category | Potential Attack Vector | Applied Countermeasure in Architecture |
-|---|---|---|
-| **Spoofing (Identity)** | Fake origin submissions or forged requests | Strict `Origin` and `Host` validation against incoming HTTP headers; rejection of unauthorized cross-origin POSTs with HTTP 403. |
-| **Tampering (Data)** | Parameter pollution, payload injection, SQL injection | Parameterized PostgreSQL queries with typed query arguments (`$1, $2...`); strict byte-level limits (`maxBodyBytes = 8192`) preventing buffer overflows. |
-| **Repudiation** | Denying an enquiry or review submission | Timestamped cryptographic references (`DG-XXXXXXXX`) paired with immutable `consent_at` UTC timestamps and environment audit metadata. |
-| **Information Disclosure** | Scraping client enquiries, MIME-sniffing, data leakage | Strict `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and public review endpoints strictly filtered by `WHERE status = 'approved'`. |
-| **Denial of Service** | Form flooding, distributed bot spam, resource exhaustion | Multi-tier sliding rate limiter tracking `sha256(ip + salt)` with an hourly threshold; invisible honeypot parameter (`website`) quietly dropping automated scrapers. |
-| **Elevation of Privilege** | Database takeover or unauthorized schema manipulation | Database user operates with restricted DML privileges; web application cannot alter system catalogs; secrets are injected via secure runtime environment variables. |
-
----
-
-## 3. Seven Layers of Defense-in-Depth
-
-### Layer 1: Edge & Perimeter Defense
-- **TLS 1.3 Enforcement**: All connections negotiate modern cipher suites (AES-GCM / CHACHA20-POLY1305). Legacy protocols (SSLv3, TLS 1.0, TLS 1.1) are rejected at the edge.
-- **HSTS (HTTP Strict Transport Security)**: Sent with `max-age=63072000; includeSubDomains; preload` to instruct browsers to never downgrade to cleartext HTTP.
-- **Edge DDoS Mitigation**: High-capacity Anycast scrubbing centers absorb volumetric SYN/UDP and HTTP floods before reaching compute resources.
-
-### Layer 2: Network Segmentation & Transport Security
-- **Private Internal Network**: The PostgreSQL database runs on an internal virtual private cloud (VPC) network. Direct public internet access to port 5432 is disabled in production.
-- **Secure Tunneling**: Ingress proxy-to-service communication is encrypted over private network tunnels.
-
-### Layer 3: Application Security & OWASP Top 10 Controls
-- **Content Security Policy (CSP)**:
-  ```http
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;
-  ```
-  Prevents Cross-Site Scripting (XSS), script injection, and clickjacking attacks.
-- **Clickjacking Defense**: `X-Frame-Options: DENY` and `frame-ancestors 'none'` prevent embedding the platform in malicious iframes.
-- **MIME Confusion Protection**: `X-Content-Type-Options: nosniff` forces browsers to adhere to declared Content-Types.
-- **Cross-Site Request Forgery (CSRF)**: Custom JSON-only endpoints (`Content-Type: application/json`) combined with dynamic same-origin verification prevent ambient-credential CSRF exploits.
-
-### Layer 4: Identity, Access & Moderation Controls
-- **Client Review Moderation Gate**:
-  - Reviews submitted by public users enter the database in a quarantined state: `status = 'pending'`.
-  - The public read API (`GET /api/reviews`) explicitly filters for `WHERE status = 'approved'`.
-  - Content cannot appear on the live site without authorized human administrative review.
-- **Least Privilege Database User**: Application services connect using a scoped database role that does not own system administration privileges.
-
-### Layer 5: Data Security & Cryptographic Controls
-- **Salted SHA-256 IP Pseudonymization**:
-  To protect user privacy under global privacy frameworks while maintaining anti-abuse protection, IP addresses are salted with a 256-bit secret salt and hashed:
-  $$\text{ip\_hash} = \text{SHA-256}(\text{IP} \parallel \text{RATE\_LIMIT\_SALT})$$
-  The original IP is never persisted in rate-limiting tables and cannot be reversed by third parties.
-- **Encryption at Rest**: PostgreSQL volumes on Render/cloud providers utilize **AES-256** full-disk hardware encryption.
-
-### Layer 6: DevSecOps & Supply Chain Security
-- **Zero Third-Party Runtime Dependencies**: The core server (`render-server.js`) utilizes only Node.js native core modules (`http`, `crypto`, `fs`, `url`) and the battle-tested official PostgreSQL driver (`pg`).
-- **Cryptographic Lockfile Verification**: `package-lock.json` pins exact SHA-512 package hashes to prevent dependency tampering or typosquatting attacks.
-- **Pre-deployment Automated Verification**: Every build pipeline executes:
-  ```bash
-  npm ci && npm run build
-  ```
-  which runs automated syntax checks across all JavaScript files and triggers end-to-end integration tests in [`tests/render-smoke.mjs`](../tests/render-smoke.mjs) before traffic is directed to the container.
-
-### Layer 7: Governance, Risk, & Compliance (GRC)
-
-#### 1. ISO/IEC 27001:2022 ISMS Alignment
-- **A.8.20 Network Security**: Perimeter segregation and private network DB binding.
-- **A.8.24 Use of Cryptography**: TLS 1.3 in transit and AES-256 at rest.
-- **A.8.28 Secure Coding**: OWASP Top 10 coding standards, parameterized queries, and strict input validation.
-- **A.8.31 Separation of Development, Test, and Production Environments**: Physical database and service segregation between `datta_guru_preproduction` and `datta_guru_production`.
-
-#### 2. India Digital Personal Data Protection (DPDP) Act 2023
-- **Explicit Consent Architecture**: The consultation form enforces active opt-in consent checkboxes paired with an immutable `consent_at` timestamp before saving records.
-- **Purpose Limitation**: Personal data is collected strictly to fulfill incoming consultation inquiries and is not shared with unauthorized third parties.
-- **Right to Erasure & Correction**: Dedicated grievance officer email address (`shashankd2088@rediffmail.com`) is published on the website and in [`privacy.html`](../public/privacy.html).
-
----
-
-## 4. Security Incident Response Playbook (SOP)
-
-The platform adheres to the **NIST SP 800-61 Rev. 2** Computer Security Incident Handling Guide:
-
-```mermaid
-graph LR
-    P1["1. Preparation"] --> P2["2. Detection & Analysis"]
-    P2 --> P3["3. Containment"]
-    P3 --> P4["4. Eradication"]
-    P4 --> P5["5. Recovery"]
-    P5 --> P6["6. Post-Incident Lessons"]
-```
-
-1. **Detection & Alerting**:
-   - Automated health probes (`/healthz`) monitor database connectivity and service response.
-   - Spikes in HTTP 429 (Rate Limit Exceeded) or 403 (Origin Mismatch) flag automated scanning activity.
-2. **Containment**:
-   - If an abusive IP or botnet bypasses rate limits, the edge firewall or Cloudflare IP Access Rules are updated to challenge (`Managed Challenge`) or drop (`Block`) traffic at the perimeter.
-   - If a compromised service secret is suspected, the `RATE_LIMIT_SALT` and database credentials can be regenerated immediately via the cloud environment dashboard without modifying source code.
-3. **Eradication & Recovery**:
-   - Zero-downtime container rolling redeployments allow immediate deployment of security patches via GitHub commit triggers.
-   - Database restore from automated daily snapshots if data corruption or unauthorized modification occurs.
-
----
-
-*Author: Datta Guru Tech Solution Cybersecurity & GRC Architecture Team*  
-*Associated with Aletheia Technologies Pvt Ltd & Aletheia Infotech Pvt Ltd*
+These references are starting points. Check the latest Gazette publications and authoritative regulator guidance before making legal or compliance representations.

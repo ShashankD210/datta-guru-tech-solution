@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS request_limits (
   PRIMARY KEY (ip_hash, hour_bucket)
 );
 
+CREATE INDEX IF NOT EXISTS idx_request_limits_hour_bucket ON request_limits(hour_bucket);
+
 CREATE TABLE IF NOT EXISTS reviews (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
