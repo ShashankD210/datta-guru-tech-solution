@@ -1,5 +1,27 @@
 import assert from 'node:assert/strict';
 import { cleanupExpiredRateLimits, createRenderServer, getClientIp } from '../render-server.js';
+import { applySchema } from '../src/database.js';
+
+const schemaQueries = [];
+await applySchema({
+  async query(sql) {
+    schemaQueries.push(sql);
+    if (sql.includes('to_regclass')) {
+      return { rows: [{ enquiries: 'enquiries', reviews: 'reviews', request_limits: 'request_limits' }] };
+    }
+    return { rows: [] };
+  },
+});
+assert.match(schemaQueries[0], /CREATE TABLE IF NOT EXISTS enquiries/);
+assert.match(schemaQueries[1], /to_regclass\('public\.request_limits'\)/);
+await assert.rejects(
+  applySchema({
+    async query(sql) {
+      return sql.includes('to_regclass') ? { rows: [{ enquiries: 'enquiries' }] } : { rows: [] };
+    },
+  }),
+  /Database schema verification failed: reviews, request_limits/,
+);
 
 const limits = new Map();
 const inserts = [];

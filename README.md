@@ -80,9 +80,9 @@ This repository includes a multi-environment blueprint configured in [`render.ya
    - **Database**: `datta-guru-tech-preproduction-db` (PostgreSQL 16)
    - **Domain**: `staging.dattagurutech.com`
 
-To deploy, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository.
+For initial provisioning, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository. Once the Blueprint has created the services and databases, deployments are coordinated by GitHub Actions: pushes to `staging` deploy preproduction, and pushes to `main` require approval in the GitHub `production` Environment. Use the workflow's manual dispatch options for a service deployment or a standalone database-schema application.
 
-For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./preproduction/RENDER_DEPLOY.md).
+Before enabling the workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./docs/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./preproduction/RENDER_DEPLOY.md).
 
 ---
 

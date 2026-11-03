@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { access, readFile } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { applySchema } from './src/database.js';
 import pg from 'pg';
 
 const { Pool } = pg;
@@ -393,7 +394,6 @@ async function start() {
   }
   const appEnv = process.env.APP_ENV || 'preproduction';
 
-  const schema = await readFile(new URL('./render-schema.sql', import.meta.url), 'utf8');
   if (appEnv !== 'development' && process.env.DATABASE_SSL !== 'true') {
     throw new Error('DATABASE_SSL must be true for hosted environments.');
   }
@@ -402,7 +402,7 @@ async function start() {
     ssl: process.env.DATABASE_SSL === 'true',
     max: 10,
   });
-  await pool.query(schema);
+  await applySchema(pool);
   await access(root);
   await cleanupExpiredRateLimits(pool);
   const rateLimitCleanupTimer = setInterval(() => {

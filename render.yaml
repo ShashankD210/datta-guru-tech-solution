@@ -7,6 +7,7 @@ services:
     runtime: node
     plan: starter
     branch: main
+    autoDeploy: false
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
@@ -32,6 +33,7 @@ services:
     runtime: node
     plan: free
     branch: staging
+    autoDeploy: false
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz

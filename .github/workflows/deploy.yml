@@ -1,0 +1,173 @@
+name: Deploy Render environments
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Select an environment deployment or schema operation
+        required: true
+        type: choice
+        options:
+          - preproduction
+          - production
+          - database-preproduction
+          - database-production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node --check scripts/apply-schema.mjs && node --check src/database.js
+
+  preproduction:
+    needs: verify
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging' && github.event.inputs.target == 'preproduction')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: preproduction
+      url: ${{ vars.HEALTHCHECK_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply and verify preproduction database schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:apply
+      - name: Trigger Render preproduction deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || { echo "RENDER_DEPLOY_HOOK is not configured." >&2; exit 1; }
+          curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+      - name: Wait for preproduction health check
+        env:
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+        run: |
+          case "$HEALTHCHECK_URL" in
+            https://*/healthz) ;;
+            *) echo "Set HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
+          esac
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$HEALTHCHECK_URL" | grep -q '"ok":true'; then
+              echo "Preproduction health check passed."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Preproduction did not become healthy before the timeout." >&2
+          exit 1
+
+  production:
+    needs: verify
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.target == 'production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.HEALTHCHECK_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply and verify production database schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:apply
+      - name: Trigger Render production deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || { echo "RENDER_DEPLOY_HOOK is not configured." >&2; exit 1; }
+          curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+      - name: Wait for production health check
+        env:
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+        run: |
+          case "$HEALTHCHECK_URL" in
+            https://*/healthz) ;;
+            *) echo "Set HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
+          esac
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$HEALTHCHECK_URL" | grep -q '"ok":true'; then
+              echo "Production health check passed."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Production did not become healthy before the timeout." >&2
+          exit 1
+
+  database-preproduction:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging' && github.event.inputs.target == 'database-preproduction'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preproduction
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply and verify preproduction database schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:apply
+
+  database-production:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.target == 'database-production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply and verify production database schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:apply
