@@ -91,8 +91,34 @@ try {
   assert.doesNotMatch(homepage, /Project Cost Estimator|id="calculator"|calculator\.js/);
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
-  assert.match(homepage, /<details class="service-menu">\s*<summary>Services<\/summary>[\s\S]*?<a href="#services">Service Overview<\/a>[\s\S]*?>Pricing<\/a>[\s\S]*?<\/details>/);
-  assert.match(homepage, /styles\.css\?v=services-dropdown-polish/);
+  assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
+  assert.match(homepage, /styles\.css\?v=services-submenu/);
+  const servicePages = [
+    ['it-infrastructure-management', 'IT Infrastructure Management'],
+    ['networking', 'Networking'],
+    ['cybersecurity-solutions', 'Cybersecurity Solutions'],
+    ['it-audit-grc', 'IT Audit &amp; GRC'],
+    ['hardware-maintenance', 'Hardware Maintenance'],
+    ['software-installation', 'Installation (Software &amp; Licensing)'],
+    ['data-center-maintenance', 'Maintenance (Data Center Operation)'],
+    ['cloud-computing', 'Cloud Computing (AWS, Google, Azure)'],
+    ['remote-support', 'Remote Support Assistance'],
+    ['annual-maintenance-contracts', 'Annual Maintenance Contracts'],
+  ];
+  for (const [serviceSlug, serviceTitle] of servicePages) {
+    assert.match(homepage, new RegExp(`href="services/${serviceSlug}\\.html"`));
+    assert.match(homepage, new RegExp(`id="${serviceSlug}"`));
+
+    response = await fetch(`${base}/services/${serviceSlug}.html`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /text\/html/);
+    const servicePage = await response.text();
+    assert.ok(servicePage.includes(`<h1>${serviceTitle}</h1>`), `Missing service heading: ${serviceTitle}`);
+    assert.match(servicePage, /href="\.\.\/index\.html#enquiry"/);
+
+    response = await fetch(`${base}/preview/services/${serviceSlug}.html`);
+    assert.equal(response.status, 200);
+  }
 
   response = await fetch(`${base}/privacy.html`);
   assert.equal(response.status, 200);
@@ -102,22 +128,21 @@ try {
   assert.match(privacyNotice, /Enquiry records are not automatically deleted and are managed manually/);
 
   response = await fetch(`${base}/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get('content-type'), /application\/pdf/);
-  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  assert.equal(response.status, 404);
 
   response = await fetch(`${base}/preview/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
-  assert.match(await response.text(), /Request a Consultation/);
+  const preproductionPreview = await response.text();
+  assert.match(preproductionPreview, /Request a Consultation/);
+  assert.doesNotMatch(preproductionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
 
-  response = await fetch(`${base}/preview/styles.css?v=services-dropdown-polish`);
+  response = await fetch(`${base}/preview/styles.css?v=services-submenu`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/css/);
 
   response = await fetch(`${base}/preview/Datta%20Guru%20Tech%20Solution%20-%20Service%20Catalog%20%26%20Rate%20Card.pdf`);
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(response.status, 404);
 
   response = await fetch(`${base}/api/enquiries`);
   assert.equal(response.status, 405);
@@ -230,7 +255,12 @@ try {
   const response = await fetch(productionPreviewUrl);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
-  assert.match(await response.text(), /Request a Consultation/);
+  const productionPreview = await response.text();
+  assert.match(productionPreview, /Request a Consultation/);
+  assert.doesNotMatch(productionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
+  const productionServicePage = await fetch(`${productionPreviewUrl}services/networking.html`);
+  assert.equal(productionServicePage.status, 200);
+  assert.match(await productionServicePage.text(), /<h1>Networking<\/h1>/);
   console.log('PASS: Production preview is served from its environment folder');
 } finally {
   await new Promise((resolve, reject) => productionPreviewServer.close((error) => error ? reject(error) : resolve()));
