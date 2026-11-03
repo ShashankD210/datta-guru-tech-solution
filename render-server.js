@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -6,6 +6,7 @@ import { isIP } from 'node:net';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { applySchema } from './src/database.js';
+import { getCyberNews } from './src/cyber-news.js';
 import pg from 'pg';
 
 const { Pool } = pg;
@@ -76,6 +77,199 @@ function respond(response, status, data, headers = {}) {
 
 function validEmail(value) {
   return typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isSameOrigin(request) {
+  try {
+    const origin = new URL(request.headers.origin);
+    const forwardedProtocol = request.headers['x-forwarded-proto']?.split(',')[0].trim();
+    const protocol = forwardedProtocol || (request.socket.encrypted ? 'https' : 'http');
+    return origin.origin === `${protocol}://${request.headers.host}`;
+  } catch {
+    return false;
+  }
+}
+
+async function sendNewsletterEmail(config, to, subject, text) {
+  if (!config.sendGridApiKey || !config.newsletterFromEmail) {
+    throw new Error('Newsletter email delivery is not configured.');
+  }
+  const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${config.sendGridApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: to }] }],
+      from: { email: config.newsletterFromEmail },
+      subject,
+      content: [{ type: 'text/plain', value: text }],
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.status !== 202) throw new Error(`Newsletter provider returned status ${response.status}.`);
+}
+
+async function handleNewsletterSubscribe(request, response, pool, config) {
+  if (!isSameOrigin(request)) {
+    respond(response, 403, { error: 'Cross-origin submissions are not allowed.' });
+    return;
+  }
+  const body = await readJsonBody(request, response);
+  if (!body) return;
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const frequency = body.frequency;
+  if (!validEmail(email) || !['immediate', 'daily', 'weekly'].includes(frequency) || body.consent !== true) {
+    respond(response, 400, { error: 'Enter a valid email, choose a delivery frequency, and provide consent.' });
+    return;
+  }
+  if (config.rateLimitSalt.length < 24) {
+    respond(response, 503, { error: 'Email subscription security configuration incomplete.' });
+    return;
+  }
+  if (!config.sendGridApiKey || !config.newsletterFromEmail || !config.newsletterBaseUrl) {
+    respond(response, 503, { error: 'Email subscriptions are not available yet. Newsletter email delivery is not configured.' });
+    return;
+  }
+
+  const ip = getClientIp(request);
+  const ipHash = createHash('sha256').update(`${ip}|${config.rateLimitSalt}`).digest('hex');
+  const hourBucket = Math.floor(Date.now() / 3600000);
+  try {
+    const limit = await pool.query(
+      `INSERT INTO request_limits (ip_hash, hour_bucket, count)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (ip_hash, hour_bucket)
+       DO UPDATE SET count = request_limits.count + 1
+       RETURNING count`,
+      [ipHash, hourBucket],
+    );
+    if (!limit.rows[0] || limit.rows[0].count > 5) {
+      respond(response, 429, { error: 'Too many subscription requests. Please try again later.' }, { 'Retry-After': '3600' });
+      return;
+    }
+
+    const unsubscribeToken = randomBytes(32).toString('base64url');
+    const unsubscribeTokenHash = createHash('sha256').update(unsubscribeToken).digest('hex');
+    await sendNewsletterEmail(
+      config,
+      email,
+      'You are subscribed to Datta Guru cybersecurity news',
+      `You have subscribed to the worldwide cybersecurity news digest (${frequency} delivery).\n\nYou can unsubscribe at any time: ${config.newsletterBaseUrl}/api/newsletter/unsubscribe?token=${unsubscribeToken}\n\nWe share headlines and links to the original publishers.`,
+    );
+    await pool.query(
+      `INSERT INTO newsletter_subscriptions
+       (email, frequency, unsubscribe_token_hash, consent_at, status)
+       VALUES ($1, $2, $3, $4, 'subscribed')
+       ON CONFLICT (email) DO UPDATE SET
+         frequency = EXCLUDED.frequency,
+         unsubscribe_token_hash = EXCLUDED.unsubscribe_token_hash,
+         consent_at = EXCLUDED.consent_at,
+         subscribed_at = NOW(),
+         status = 'subscribed'`,
+      [email, frequency, unsubscribeTokenHash, new Date().toISOString()],
+    );
+    respond(response, 201, { ok: true, message: 'Subscription saved. Check your email for the welcome message and unsubscribe link.' });
+  } catch (error) {
+    console.error('Newsletter subscription failure:', error.code || error.name);
+    respond(response, 503, { error: 'Unable to complete the subscription. Please try again later.' });
+  }
+}
+
+async function handleNewsletterUnsubscribe(request, response, pool) {
+  const token = new URL(request.url, `http://${request.headers.host || 'localhost'}`).searchParams.get('token') || '';
+  if (!/^[\w-]{40,60}$/.test(token)) {
+    respond(response, 400, { error: 'This unsubscribe link is invalid or expired.' });
+    return;
+  }
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  try {
+    const result = await pool.query(
+      `UPDATE newsletter_subscriptions
+       SET status = 'unsubscribed'
+       WHERE unsubscribe_token_hash = $1 AND status = 'subscribed'
+       RETURNING email`,
+      [tokenHash],
+    );
+    response.writeHead(200, {
+      ...securityHeaders,
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    response.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Email preferences</title><p>${result.rowCount ? 'You have been unsubscribed.' : 'This link is invalid, expired, or already used.'}</p></html>`);
+  } catch (error) {
+    console.error('Newsletter unsubscribe failure:', error.code || error.name);
+    respond(response, 503, { error: 'Unable to update your email preferences. Please try again later.' });
+  }
+}
+
+async function handleNewsletterDigest(request, response, pool, config, newsProvider) {
+  const secret = config.newsletterCronSecret;
+  const supplied = request.headers.authorization?.startsWith('Bearer ')
+    ? request.headers.authorization.slice(7)
+    : '';
+  if (!secret || secret.length < 32) {
+    respond(response, 503, { error: 'Newsletter dispatch is not configured.' });
+    return;
+  }
+  const expectedBuffer = Buffer.from(secret);
+  const suppliedBuffer = Buffer.from(supplied);
+  if (expectedBuffer.length !== suppliedBuffer.length || !timingSafeEqual(expectedBuffer, suppliedBuffer)) {
+    respond(response, 401, { error: 'Unauthorized.' });
+    return;
+  }
+  const body = await readJsonBody(request, response);
+  if (!body) return;
+  const frequency = body.frequency;
+  if (!['immediate', 'daily', 'weekly'].includes(frequency)) {
+    respond(response, 400, { error: 'Choose immediate, daily, or weekly delivery.' });
+    return;
+  }
+  if (!config.sendGridApiKey || !config.newsletterFromEmail) {
+    respond(response, 503, { error: 'Newsletter email delivery is not configured.' });
+    return;
+  }
+
+  try {
+    const { articles } = await newsProvider();
+    const result = await pool.query(
+      `SELECT email FROM newsletter_subscriptions
+       WHERE status = 'subscribed' AND frequency = $1
+       ORDER BY subscribed_at ASC
+       LIMIT 500`,
+      [frequency],
+    );
+    let delivered = 0;
+    for (const { email } of result.rows) {
+      const alreadyDelivered = await pool.query(
+        'SELECT article_url FROM newsletter_delivered_items WHERE email = $1',
+        [email],
+      );
+      const sentUrls = new Set(alreadyDelivered.rows.map(({ article_url: articleUrl }) => articleUrl));
+      const newArticles = articles.filter((article) => !sentUrls.has(article.url)).slice(0, 20);
+      if (!newArticles.length) continue;
+
+      const text = [
+        'Worldwide cybersecurity headlines',
+        '',
+        ...newArticles.flatMap((article) => [`${article.title} — ${article.source} (${article.region})`, article.url, '']),
+        'To unsubscribe, use the link in your subscription welcome email.',
+      ].join('\n');
+      await sendNewsletterEmail(config, email, 'Cybersecurity news digest', text);
+      await pool.query(
+        `INSERT INTO newsletter_delivered_items (email, article_url)
+         SELECT $1, unnest($2::text[])
+         ON CONFLICT (email, article_url) DO NOTHING`,
+        [email, newArticles.map(({ url }) => url)],
+      );
+      delivered += 1;
+    }
+    respond(response, 200, { ok: true, recipients: delivered, articles: articles.length, frequency });
+  } catch (error) {
+    console.error('Newsletter digest failure:', error.code || error.name);
+    respond(response, 503, { error: 'Unable to send the news digest. Please retry the scheduled dispatch.' });
+  }
 }
 
 async function readJsonBody(request, response) {

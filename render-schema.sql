@@ -39,3 +39,19 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 CREATE INDEX IF NOT EXISTS idx_reviews_status ON reviews(status);
 CREATE INDEX IF NOT EXISTS idx_reviews_created_at ON reviews(created_at);
+
+CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
+  email TEXT PRIMARY KEY,
+  frequency TEXT NOT NULL CHECK (frequency IN ('immediate', 'daily', 'weekly')),
+  unsubscribe_token_hash TEXT NOT NULL UNIQUE,
+  consent_at TIMESTAMPTZ NOT NULL,
+  subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  status TEXT NOT NULL DEFAULT 'subscribed' CHECK (status IN ('subscribed', 'unsubscribed'))
+);
+
+CREATE TABLE IF NOT EXISTS newsletter_delivered_items (
+  email TEXT NOT NULL REFERENCES newsletter_subscriptions(email) ON DELETE CASCADE,
+  article_url TEXT NOT NULL,
+  delivered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (email, article_url)
+);
