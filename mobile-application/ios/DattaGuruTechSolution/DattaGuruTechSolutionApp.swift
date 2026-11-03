@@ -3,6 +3,10 @@ import UIKit
 import WebKit
 
 private enum AppConfig {
+    static var environment: String {
+        Bundle.main.object(forInfoDictionaryKey: "DATTA_GURU_APP_ENV") as? String ?? "unknown"
+    }
+
     static var baseURL: URL? {
         let configured = Bundle.main.object(forInfoDictionaryKey: "DATTA_GURU_BASE_URL") as? String
         let value = configured?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -292,6 +296,7 @@ private struct CompanyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Our Company & Leadership").font(.largeTitle.bold())
+                InfoPanel(title: "Build environment", text: AppConfig.environment)
                 InfoPanel(title: "About us", text: "Datta Guru Tech Solution supports organizations with IT infrastructure, cybersecurity advisory, governance, cloud, and technical support services.")
                 InfoPanel(title: "Founder", text: "Shashank Deshpande has 15+ years of experience supporting enterprise systems and SAP environments, including network administration, system hardening, and vulnerability-management planning.")
                 InfoPanel(title: "Our approach", text: "Practical engineering, security-conscious delivery, and clear written agreement on responsibilities, timelines, service levels, and costs.")
@@ -507,7 +512,7 @@ private struct ContactView: View {
             } else {
                 EmptyStateView(
                     title: "Website URL not configured",
-                    message: "Set DATTA_GURU_BASE_URL to the live HTTPS website address in the app build settings."
+                    message: "Set the HTTPS website origin for the \(AppConfig.environment) environment in its Local.xcconfig build settings."
                 )
             }
         }

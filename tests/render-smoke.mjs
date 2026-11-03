@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { cleanupExpiredRateLimits, createRenderServer, getClientIp } from '../render-server.js';
+import { cleanupExpiredRateLimits, createRenderServer, getAppEnvironment, getClientIp } from '../render-server.js';
 import { applySchema } from '../src/database.js';
 
 const [
   mobilePreviewScript,
   androidAppPreview,
   iosAppPreview,
+  androidGradleConfig,
+  iosDevelopmentConfig,
+  iosPreproductionConfig,
+  iosProductionConfig,
+  websiteDevelopmentConfig,
+  websitePreproductionConfig,
+  websiteProductionConfig,
   androidPreviewStyles,
   iosPreviewStyles,
   androidAppSource,
@@ -20,6 +27,13 @@ const [
   readFile(new URL('../mobile-application/preview.js', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/preview/index.html', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/preview/index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/app/build.gradle.kts', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/Configuration/Development.xcconfig', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/Configuration/Preproduction.xcconfig', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/Configuration/Production.xcconfig', import.meta.url), 'utf8'),
+  readFile(new URL('../deployment/environments/website/development.env.example', import.meta.url), 'utf8'),
+  readFile(new URL('../deployment/environments/website/preproduction.env.example', import.meta.url), 'utf8'),
+  readFile(new URL('../deployment/environments/website/production.env.example', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/preview/styles.css', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/preview/styles.css', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/app/src/main/java/in/dattaguru/techsolution/MainActivity.kt', import.meta.url), 'utf8'),
@@ -41,6 +55,24 @@ assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/scri
 assert.match(iosAppPreview, /data-platform="ios"/);
 assert.match(iosAppPreview, /Logo_Symbol_Transparent\.png/);
 assert.match(iosAppPreview, /class="splash-screen"/);
+for (const environment of ['development', 'preproduction', 'production']) {
+  assert.match(androidGradleConfig, new RegExp(`create\\("${environment}"\\)`));
+  assert.match(iosDevelopmentConfig + iosPreproductionConfig + iosProductionConfig, new RegExp(`DATTA_GURU_APP_ENV = ${environment}`));
+}
+assert.match(iosDevelopmentConfig, /PRODUCT_BUNDLE_IDENTIFIER_BASE = in\.dattaguru\.techsolution\.development/);
+assert.match(iosPreproductionConfig, /PRODUCT_BUNDLE_IDENTIFIER_BASE = in\.dattaguru\.techsolution\.preproduction/);
+assert.match(iosProductionConfig, /PRODUCT_BUNDLE_IDENTIFIER_BASE = in\.dattaguru\.techsolution$/m);
+assert.match(iosProject, /A10000000000000000000016 \/\* Preproduction app \*\//);
+assert.match(iosProject, /A10000000000000000000018 \/\* Preproduction\.xcconfig \*\//);
+for (const [environment, config] of [
+  ['development', websiteDevelopmentConfig],
+  ['preproduction', websitePreproductionConfig],
+  ['production', websiteProductionConfig],
+]) {
+  assert.match(config, new RegExp(`APP_ENV=${environment}`));
+  assert.match(config, /DATABASE_URL=/);
+  assert.match(config, /RATE_LIMIT_SALT=/);
+}
 for (const [platform, styles] of [['Android', androidPreviewStyles], ['iOS', iosPreviewStyles]]) {
   assert.match(styles, /\.splash-screen\s*\{/);
   assert.match(styles, /@keyframes splash-arrive/);
@@ -155,6 +187,11 @@ assert.equal(getClientIp({
   headers: { 'x-forwarded-for': '198.51.100.99, invalid' },
   socket: { remoteAddress: '127.0.0.1' },
 }), '127.0.0.1');
+assert.equal(getAppEnvironment('development'), 'development');
+assert.equal(getAppEnvironment('preproduction'), 'preproduction');
+assert.equal(getAppEnvironment('production'), 'production');
+assert.equal(getAppEnvironment(''), 'development');
+assert.throws(() => getAppEnvironment('test'), /APP_ENV must be development, preproduction, or production/);
 
 const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'preproduction' });
 assert.equal(server.headersTimeout, 10_000);

@@ -15,6 +15,9 @@
 		A10000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000004 /* DattaGuruTechSolution.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DattaGuruTechSolution.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000017 /* Development.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Development.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000018 /* Preproduction.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Preproduction.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000019 /* Production.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Production.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -31,6 +34,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000007 /* DattaGuruTechSolution */,
+				A10000000000000000000020 /* Configuration */,
 				A10000000000000000000008 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -43,6 +47,16 @@
 				A10000000000000000000002 /* DattaGuruTechSolutionApp.swift */,
 				A10000000000000000000003 /* Info.plist */,
 				A10000000000000000000013 /* Assets.xcassets */,
+			);
+		};
+		A10000000000000000000020 /* Configuration */ = {
+			isa = PBXGroup;
+			path = Configuration;
+			sourceTree = "<group>";
+			children = (
+				A10000000000000000000017 /* Development.xcconfig */,
+				A10000000000000000000018 /* Preproduction.xcconfig */,
+				A10000000000000000000019 /* Production.xcconfig */,
 			);
 		};
 		A10000000000000000000008 /* Products */ = {
@@ -138,6 +152,18 @@
 			};
 			name = Debug;
 		};
+		A10000000000000000000015 /* Preproduction */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Preproduction;
+		};
 		A10000000000000000000010 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -152,16 +178,16 @@
 		};
 		A10000000000000000000011 /* Debug app */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000017 /* Development.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
-				DATTA_GURU_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DattaGuruTechSolution/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = in.dattaguru.techsolution;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER_BASE)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -171,22 +197,41 @@
 		};
 		A10000000000000000000012 /* Release app */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000019 /* Production.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
-				DATTA_GURU_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DattaGuruTechSolution/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = in.dattaguru.techsolution;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER_BASE)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		A10000000000000000000016 /* Preproduction app */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000018 /* Preproduction.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DattaGuruTechSolution/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER_BASE)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Preproduction;
 		};
 /* End XCBuildConfiguration section */
 
@@ -195,6 +240,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A10000000000000000000011 /* Debug app */,
+				A10000000000000000000016 /* Preproduction app */,
 				A10000000000000000000012 /* Release app */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -204,6 +250,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000000000000000000000F /* Debug */,
+				A10000000000000000000015 /* Preproduction */,
 				A10000000000000000000010 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;

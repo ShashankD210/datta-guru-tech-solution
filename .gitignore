@@ -1,6 +1,7 @@
 # Node dependencies
 node_modules/
 .wrangler/
+mobile-application/ios/Configuration/Local.xcconfig
 
 # Environment variables & secrets
 .env

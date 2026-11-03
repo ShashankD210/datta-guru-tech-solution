@@ -4,6 +4,7 @@ This folder contains deployment documentation:
 
 - [GitHub Actions and Render workflow](./DEPLOYMENT_WORKFLOW.md)
 - [Render preproduction setup](./PREPRODUCTION_RENDER.md)
+- [Development, preproduction, and production environment setup](./ENVIRONMENTS.md)
 
 The deployment configuration files remain in their provider-discovered locations:
 

@@ -1,0 +1,4 @@
+#include? "Local.xcconfig"
+DATTA_GURU_APP_ENV = production
+DATTA_GURU_BASE_URL = $(DATTA_GURU_BASE_URL_PRODUCTION)
+PRODUCT_BUNDLE_IDENTIFIER_BASE = in.dattaguru.techsolution

@@ -1,0 +1,4 @@
+sdk.dir=/path/to/Android/Sdk
+apiBaseUrlDevelopment=https://your-development-host.example
+apiBaseUrlPreproduction=https://your-preproduction-host.example
+apiBaseUrlProduction=https://your-production-host.example

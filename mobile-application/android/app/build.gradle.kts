@@ -7,18 +7,23 @@ plugins {
 val localProperties = java.util.Properties().apply {
     rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
 }
-val apiBaseUrl = providers.gradleProperty("apiBaseUrl").orNull
-    ?: localProperties.getProperty("apiBaseUrl")
-    ?: error("Set apiBaseUrl in local.properties or pass -PapiBaseUrl=https://your-live-site.example.")
-val parsedApiBaseUrl = runCatching { java.net.URI(apiBaseUrl) }.getOrNull()
-require(
-    parsedApiBaseUrl?.scheme == "https" &&
-        parsedApiBaseUrl.host != null &&
-        (parsedApiBaseUrl.path.isNullOrEmpty() || parsedApiBaseUrl.path == "/") &&
-        parsedApiBaseUrl.rawQuery == null &&
-        parsedApiBaseUrl.rawFragment == null
-) { "apiBaseUrl must be an HTTPS origin without a path, query, or fragment." }
-val escapedApiBaseUrl = apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+fun apiBaseUrlFor(environment: String): String {
+    val propertyName = "apiBaseUrl${environment.replaceFirstChar { it.uppercase() }}"
+    val apiBaseUrl = providers.gradleProperty(propertyName).orNull
+        ?: localProperties.getProperty(propertyName)
+        ?: ""
+    if (apiBaseUrl.isEmpty()) return ""
+
+    val parsedApiBaseUrl = runCatching { java.net.URI(apiBaseUrl) }.getOrNull()
+    require(
+        parsedApiBaseUrl?.scheme == "https" &&
+            parsedApiBaseUrl.host != null &&
+            (parsedApiBaseUrl.path.isNullOrEmpty() || parsedApiBaseUrl.path == "/") &&
+            parsedApiBaseUrl.rawQuery == null &&
+            parsedApiBaseUrl.rawFragment == null
+    ) { "$propertyName must be an HTTPS origin without a path, query, or fragment." }
+    return apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+}
 
 android {
     namespace = "in.dattaguru.techsolution"
@@ -30,7 +35,29 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "API_BASE_URL", "\"$escapedApiBaseUrl\"")
+    }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            applicationIdSuffix = ".development"
+            versionNameSuffix = "-development"
+            buildConfigField("String", "APP_ENV", "\"development\"")
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Development")}\"")
+        }
+        create("preproduction") {
+            dimension = "environment"
+            applicationIdSuffix = ".preproduction"
+            versionNameSuffix = "-preproduction"
+            buildConfigField("String", "APP_ENV", "\"preproduction\"")
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Preproduction")}\"")
+        }
+        create("production") {
+            dimension = "environment"
+            buildConfigField("String", "APP_ENV", "\"production\"")
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrlFor("Production")}\"")
+        }
     }
 
     buildFeatures {

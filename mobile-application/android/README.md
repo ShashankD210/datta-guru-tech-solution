@@ -12,21 +12,27 @@ Open `preview/index.html` directly in a browser or serve the repository root wit
 - JDK 17 or newer
 - Gradle 8.9 (Android Studio can provision the compatible Gradle version)
 
-## Configure the website URL
+## Environments and website URL
 
-Set `apiBaseUrl` to the actual live website's HTTPS origin. It is intentionally not hard-coded because the Render hostname inferred from this repository currently returns 404. Add the URL to Android Studio's `local.properties`:
+Android product flavors are `development`, `preproduction`, and `production`. Development and preproduction use separate application IDs so they can be installed alongside production. Copy `local.properties.example` to `local.properties`, set your local Android SDK path, and provide each environment's actual HTTPS website origin:
 
 ```properties
-apiBaseUrl=https://your-live-site.example
+apiBaseUrlDevelopment=https://your-development-host.example
+apiBaseUrlPreproduction=https://your-preproduction-host.example
+apiBaseUrlProduction=https://your-production-host.example
 ```
 
-Or pass it as a Gradle property:
+The hostnames are deliberately not guessed or hard-coded. The production domain must be confirmed and resolve before release. Local native builds also require HTTPS origins (for example, a trusted development tunnel); the website itself can run locally over HTTP.
+
+Build a selected environment using Android Studio or Gradle:
 
 ```sh
-gradle -PapiBaseUrl=https://your-live-site.example :app:assembleDebug
+gradle :app:assembleDevelopmentDebug
+gradle :app:assemblePreproductionDebug
+gradle :app:assembleProductionRelease
 ```
 
-The origin must use HTTPS and serve the website's `/contact.html` page and `/api/reviews` endpoint. `local.properties` is ignored by Git.
+Equivalent Gradle properties can be passed as `-PapiBaseUrlDevelopment=https://...`, `-PapiBaseUrlPreproduction=https://...`, and `-PapiBaseUrlProduction=https://...`. A missing URL leaves the app buildable but the contact/reviews screens explain which environment needs configuration. `local.properties` is ignored by Git. Never commit signing keys or passwords.
 
 ## Free device security check
 
@@ -39,7 +45,7 @@ The Android adaptive and legacy launcher icons use the website's `Logo_NavyTile.
 Open this folder in Android Studio and sync the Gradle project, or run:
 
 ```sh
-gradle :app:assembleDebug
+gradle :app:assembleDevelopmentDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/`.
+The development APK is written under `app/build/outputs/apk/development/debug/`. Do not distribute a production APK until it is signed with the company-controlled release key and installation-tested.

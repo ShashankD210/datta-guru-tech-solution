@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>DATTA_GURU_BASE_URL</key>
 	<string>$(DATTA_GURU_BASE_URL)</string>
+	<key>DATTA_GURU_APP_ENV</key>
+	<string>$(DATTA_GURU_APP_ENV)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

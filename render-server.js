@@ -56,6 +56,14 @@ export function getClientIp(request) {
   return request.socket.remoteAddress || 'unknown';
 }
 
+export function getAppEnvironment(value = process.env.APP_ENV) {
+  const appEnv = value || 'development';
+  if (!['development', 'preproduction', 'production'].includes(appEnv)) {
+    throw new Error('APP_ENV must be development, preproduction, or production.');
+  }
+  return appEnv;
+}
+
 function respond(response, status, data, headers = {}) {
   response.writeHead(status, {
     ...securityHeaders,
@@ -397,7 +405,7 @@ async function start() {
   if (!process.env.RATE_LIMIT_SALT || process.env.RATE_LIMIT_SALT.length < 24) {
     throw new Error('RATE_LIMIT_SALT must contain at least 24 characters.');
   }
-  const appEnv = process.env.APP_ENV || 'preproduction';
+  const appEnv = getAppEnvironment();
 
   if (appEnv !== 'development' && process.env.DATABASE_SSL !== 'true') {
     throw new Error('DATABASE_SSL must be true for hosted environments.');

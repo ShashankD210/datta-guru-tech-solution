@@ -11,11 +11,13 @@ Open `preview/index.html` directly in a browser or serve the repository root wit
 - macOS with Xcode 15 or newer
 - iOS 16 or newer deployment target
 
-## Configure the website URL
+## Environments and website URL
 
-Set `DATTA_GURU_BASE_URL` in the app target's Build Settings to the actual live website's HTTPS origin. The value is intentionally empty by default because the Render hostname inferred from this repository currently returns 404. The app shows a configuration message until a valid origin is set.
+Xcode configurations map to environments: `Debug` is development, `Preproduction` is staging, and `Release` is production. The development and preproduction configurations use separate bundle identifiers so both can be installed alongside production.
 
-The URL must serve `/contact.html` and `/api/reviews`.
+Copy the `Configuration` settings into a local `Local.xcconfig` file (ignored by Git) or pass URL build settings to Xcode. Configure `DATTA_GURU_BASE_URL_DEVELOPMENT`, `DATTA_GURU_BASE_URL_PREPRODUCTION`, and `DATTA_GURU_BASE_URL_PRODUCTION` with the actual HTTPS origins. The hostnames are deliberately not guessed or hard-coded. The production domain must be confirmed and resolve before release. A missing URL leaves the app buildable and shows a configuration message in the contact screen.
+
+Build a selected environment from Xcode or with `xcodebuild -project DattaGuruTechSolution.xcodeproj -scheme DattaGuruTechSolution -configuration Preproduction -sdk iphonesimulator build`. The production release still requires Apple signing and distribution configuration; never commit signing certificates or passwords.
 
 ## Free device security guidance
 

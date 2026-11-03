@@ -287,6 +287,7 @@ private fun ServicesScreen(padding: PaddingValues, selected: Service?, onSelect:
 private fun CompanyScreen(padding: PaddingValues) {
     PageColumn(padding) {
         Text("Company", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        InfoCard("Build environment", BuildConfig.APP_ENV)
         InfoCard("About us", "Datta Guru Tech Solution supports organizations with IT infrastructure, cybersecurity advisory, governance, cloud, and technical support services.")
         InfoCard("Leadership", "Shashank Deshpande, Founder. IT infrastructure specialist with 15+ years of experience supporting enterprise systems and SAP environments.")
         InfoCard("Our approach", "Practical engineering, security-conscious delivery, and clear written agreement on responsibilities, timelines, service levels, and costs.")
@@ -425,7 +426,9 @@ private fun ContactScreen(padding: PaddingValues) {
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
-        if (loadError) {
+        if (baseUrl.isBlank()) {
+            Text("Website URL is not configured for ${BuildConfig.APP_ENV}. Set apiBaseUrl${BuildConfig.APP_ENV.replaceFirstChar { it.uppercase() }} in local.properties.")
+        } else if (loadError) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("The contact form could not be loaded. Check your connection and try again.")
                 Button(onClick = {
@@ -434,38 +437,40 @@ private fun ContactScreen(padding: PaddingValues) {
                 }) { Text("Reload form") }
             }
         }
-        key(reloadKey) {
-            AndroidView(
-                modifier = Modifier.weight(1f),
-                factory = { context ->
-                    WebView(context).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = false
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                                val uri = request.url
-                                if (uri.scheme == "https" && uri.host == Uri.parse(baseUrl).host) return false
-                                if (uri.scheme == "tel" || uri.scheme == "mailto" || uri.scheme == "https") {
-                                    try {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                                    } catch (_: ActivityNotFoundException) {
-                                        loadError = true
+        if (baseUrl.isNotBlank()) {
+            key(reloadKey) {
+                AndroidView(
+                    modifier = Modifier.weight(1f),
+                    factory = { context ->
+                        WebView(context).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = false
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                    val uri = request.url
+                                    if (uri.scheme == "https" && uri.host == Uri.parse(baseUrl).host) return false
+                                    if (uri.scheme == "tel" || uri.scheme == "mailto" || uri.scheme == "https") {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                        } catch (_: ActivityNotFoundException) {
+                                            loadError = true
+                                        }
                                     }
+                                    return true
                                 }
-                                return true
-                            }
 
-                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
-                                if (request.isForMainFrame) loadError = true
+                                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                                    if (request.isForMainFrame) loadError = true
+                                }
                             }
+                            loadUrl(contactUrl)
                         }
-                        loadUrl(contactUrl)
+                    },
+                    update = { webView ->
+                        if (!loadError && webView.url == null) webView.loadUrl(contactUrl)
                     }
-                },
-                update = { webView ->
-                    if (!loadError && webView.url == null) webView.loadUrl(contactUrl)
-                }
-            )
+                )
+            }
         }
     }
 }
@@ -505,6 +510,11 @@ private fun InfoCard(title: String, description: String) {
 }
 
 private suspend fun loadReviews(): ReviewState = withContext(Dispatchers.IO) {
+    if (BuildConfig.API_BASE_URL.isBlank()) {
+        return@withContext ReviewState.Failed(
+            "Website URL is not configured for ${BuildConfig.APP_ENV}. Set apiBaseUrl${BuildConfig.APP_ENV.replaceFirstChar { it.uppercase() }} in local.properties."
+        )
+    }
     val connection = URL("${BuildConfig.API_BASE_URL.trimEnd('/')}/api/reviews").openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "GET"
