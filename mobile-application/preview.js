@@ -80,6 +80,7 @@ const securityTiers = [
 const content = document.querySelector('#app-content');
 const title = document.querySelector('#app-title');
 const tabs = [...document.querySelectorAll('[data-tab]')];
+const splash = document.querySelector('.splash-screen');
 let activeTab = 'home';
 let selectedService = null;
 let morePage = null;
@@ -117,6 +118,10 @@ function addPanel(parent, heading, text) {
 
 function showHome() {
   title.textContent = 'Datta Guru Tech';
+  const logo = createElement('img', 'home-brand');
+  logo.src = '../../../Logo_Symbol_Transparent.png';
+  logo.alt = 'Datta Guru Tech Solution logo';
+  content.append(logo);
   addText(content, 'p', 'eyebrow', 'DATTA GURU TECH SOLUTION');
   addText(content, 'h1', 'hero-title', 'Technology support for your business');
   addText(content, 'p', 'hero-summary', 'Practical IT infrastructure, cybersecurity advisory, governance, cloud, and support services.');
@@ -277,3 +282,9 @@ content.addEventListener('click', (event) => {
 });
 
 render();
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.setTimeout(() => {
+  splash.classList.add('is-dismissed');
+  window.setTimeout(() => splash.remove(), reducedMotion ? 0 : 500);
+}, reducedMotion ? 450 : 1_450);

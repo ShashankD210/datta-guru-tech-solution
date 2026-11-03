@@ -10,21 +10,39 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -42,6 +60,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -49,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -124,31 +146,99 @@ private fun DattaGuruApp() {
     var selectedTab by remember { mutableStateOf(AppTab.Home) }
     var selectedService by remember { mutableStateOf<Service?>(null) }
     var selectedMorePage by remember { mutableStateOf<String?>(null) }
+    var splashVisible by remember { mutableStateOf(true) }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = {
-                            selectedTab = tab
-                            selectedService = null
-                            selectedMorePage = null
-                        },
-                        icon = { Text(tab.marker) },
-                        label = { Text(tab.label) }
-                    )
+    LaunchedEffect(Unit) {
+        delay(1_350)
+        splashVisible = false
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+                    AppTab.entries.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = {
+                                selectedTab = tab
+                                selectedService = null
+                                selectedMorePage = null
+                            },
+                            icon = { Text(tab.marker) },
+                            label = { Text(tab.label) }
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 18 }) togetherWith
+                        (fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 24 })
+                },
+                label = "tab-content"
+            ) { tab ->
+                when (tab) {
+                    AppTab.Home -> HomeScreen(padding, onServices = { selectedTab = AppTab.Services }, onContact = { selectedTab = AppTab.Contact })
+                    AppTab.Services -> ServicesScreen(padding, selectedService, onSelect = { selectedService = it }, onContact = { selectedTab = AppTab.Contact })
+                    AppTab.Company -> CompanyScreen(padding)
+                    AppTab.More -> MoreScreen(padding, selectedMorePage, onSelect = { selectedMorePage = it })
+                    AppTab.Contact -> ContactScreen(padding)
                 }
             }
         }
-    ) { padding ->
-        when (selectedTab) {
-            AppTab.Home -> HomeScreen(padding, onServices = { selectedTab = AppTab.Services }, onContact = { selectedTab = AppTab.Contact })
-            AppTab.Services -> ServicesScreen(padding, selectedService, onSelect = { selectedService = it }, onContact = { selectedTab = AppTab.Contact })
-            AppTab.Company -> CompanyScreen(padding)
-            AppTab.More -> MoreScreen(padding, selectedMorePage, onSelect = { selectedMorePage = it })
-            AppTab.Contact -> ContactScreen(padding)
+
+        AnimatedVisibility(
+            visible = splashVisible,
+            exit = fadeOut(tween(450)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            SplashScreen()
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    val pulse by rememberInfiniteTransition(label = "splash-pulse").animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(tween(1_050), RepeatMode.Reverse),
+        label = "logo-pulse"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF102943), navy, Color(0xFF315C7D)))),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(176.dp)
+                    .scale(pulse)
+                    .border(2.dp, Color(0xFFD8B65A).copy(alpha = 0.75f), CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f), CircleShape)
+                    .padding(18.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo_symbol),
+                    contentDescription = "Datta Guru Tech Solution logo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Text("Datta Guru Tech", style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Technology support for your business", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+            LinearProgressIndicator(
+                modifier = Modifier.padding(top = 8.dp).size(width = 92.dp, height = 3.dp),
+                color = Color(0xFFD8B65A),
+                trackColor = Color.White.copy(alpha = 0.2f)
+            )
         }
     }
 }
@@ -159,8 +249,8 @@ private fun HomeScreen(padding: PaddingValues, onServices: () -> Unit, onContact
         Image(
             painter = painterResource(R.drawable.logo_symbol),
             contentDescription = "Datta Guru Tech Solution logo",
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            contentScale = ContentScale.FillWidth
+            modifier = Modifier.fillMaxWidth().size(height = 188.dp).padding(vertical = 8.dp),
+            contentScale = ContentScale.Fit
         )
         Text("DATTA GURU TECH SOLUTION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Text("Technology support for your business", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

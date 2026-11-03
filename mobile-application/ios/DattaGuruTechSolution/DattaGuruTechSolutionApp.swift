@@ -98,44 +98,115 @@ private let securityTiers: [SecurityTier] = [
 
 private struct RootView: View {
     @State private var selectedTab: AppTab = .home
+    @State private var splashVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            NavigationStack {
-                HomeView(selectedTab: $selectedTab)
-            }
-            .tabItem { Label("Home", systemImage: "house") }
-            .tag(AppTab.home)
+        ZStack {
+            TabView(selection: $selectedTab) {
+                NavigationStack {
+                    HomeView(selectedTab: $selectedTab)
+                }
+                .tabItem { Label("Home", systemImage: "house") }
+                .tag(AppTab.home)
 
-            NavigationStack {
-                ServicesView()
-            }
-            .tabItem { Label("Services", systemImage: "square.grid.2x2") }
-            .tag(AppTab.services)
+                NavigationStack {
+                    ServicesView()
+                }
+                .tabItem { Label("Services", systemImage: "square.grid.2x2") }
+                .tag(AppTab.services)
 
-            NavigationStack {
-                CompanyView()
-            }
-            .tabItem { Label("Company", systemImage: "building.2") }
-            .tag(AppTab.company)
+                NavigationStack {
+                    CompanyView()
+                }
+                .tabItem { Label("Company", systemImage: "building.2") }
+                .tag(AppTab.company)
 
-            NavigationStack {
-                MoreView()
-            }
-            .tabItem { Label("More", systemImage: "ellipsis") }
-            .tag(AppTab.more)
+                NavigationStack {
+                    MoreView()
+                }
+                .tabItem { Label("More", systemImage: "ellipsis") }
+                .tag(AppTab.more)
 
-            NavigationStack {
-                ContactView()
+                NavigationStack {
+                    ContactView()
+                }
+                .tabItem { Label("Contact", systemImage: "envelope") }
+                .tag(AppTab.contact)
             }
-            .tabItem { Label("Contact", systemImage: "envelope") }
-            .tag(AppTab.contact)
+
+            if splashVisible {
+                SplashView()
+                    .transition(.opacity.combined(with: reduceMotion ? .identity : .scale(scale: 0.96)))
+                    .zIndex(1)
+            }
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(1_450))
+            if reduceMotion {
+                splashVisible = false
+            } else {
+                withAnimation(.easeOut(duration: 0.45)) {
+                    splashVisible = false
+                }
+            }
+        }
+    }
+}
+
+private struct SplashView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var logoPulsing = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 16.0 / 255.0, green: 41.0 / 255.0, blue: 67.0 / 255.0), brandNavy, Color(red: 49.0 / 255.0, green: 92.0 / 255.0, blue: 125.0 / 255.0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(spacing: 16) {
+                Image("BrandLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 190, height: 190)
+                    .padding(20)
+                    .background(.white.opacity(0.08), in: Circle())
+                    .overlay(Circle().stroke(Color(red: 216.0 / 255.0, green: 182.0 / 255.0, blue: 90.0 / 255.0).opacity(0.8), lineWidth: 2))
+                    .scaleEffect(reduceMotion ? 1 : (logoPulsing ? 1.04 : 0.96))
+                    .accessibilityLabel("Datta Guru Tech Solution logo")
+                Text("Datta Guru Tech")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                Text("Technology support for your business")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.82))
+                if reduceMotion {
+                    Capsule()
+                        .fill(Color(red: 216.0 / 255.0, green: 182.0 / 255.0, blue: 90.0 / 255.0))
+                        .frame(width: 42, height: 3)
+                        .padding(.top, 4)
+                } else {
+                    ProgressView()
+                        .tint(Color(red: 216.0 / 255.0, green: 182.0 / 255.0, blue: 90.0 / 255.0))
+                        .padding(.top, 4)
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
+                logoPulsing = true
+            }
         }
     }
 }
 
 private struct HomeView: View {
     @Binding var selectedTab: AppTab
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var contentVisible = false
 
     var body: some View {
         ScrollView {
@@ -143,7 +214,8 @@ private struct HomeView: View {
                 Image("BrandLogo")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 250)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 190)
                     .accessibilityLabel("Datta Guru Tech Solution logo")
                 Text("DATTA GURU TECH SOLUTION")
                     .font(.subheadline.weight(.bold))
@@ -171,6 +243,10 @@ private struct HomeView: View {
             .padding()
         }
         .navigationTitle("Datta Guru Tech")
+        .opacity(contentVisible || reduceMotion ? 1 : 0)
+        .offset(y: contentVisible || reduceMotion ? 0 : 12)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.55), value: contentVisible)
+        .onAppear { contentVisible = true }
     }
 }
 

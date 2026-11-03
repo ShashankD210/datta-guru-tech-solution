@@ -7,6 +7,8 @@ const [
   mobilePreviewScript,
   androidAppPreview,
   iosAppPreview,
+  androidPreviewStyles,
+  iosPreviewStyles,
   androidAppSource,
   iosAppSource,
   androidManifest,
@@ -18,6 +20,8 @@ const [
   readFile(new URL('../mobile-application/preview.js', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/preview/index.html', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/preview/index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/preview/styles.css', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/preview/styles.css', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/app/src/main/java/in/dattaguru/techsolution/MainActivity.kt', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/DattaGuruTechSolutionApp.swift', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8'),
@@ -30,10 +34,24 @@ assert.match(androidAppPreview, /Interactive Android app preview/);
 assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
 assert.match(androidAppPreview, /data-platform="android"/);
 assert.match(androidAppPreview, /Logo_Symbol_Transparent\.png/);
+assert.match(androidAppPreview, /class="splash-screen"/);
+assert.match(mobilePreviewScript, /splash\.classList\.add\('is-dismissed'\)/);
 assert.match(iosAppPreview, /Interactive iOS app preview/);
 assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
 assert.match(iosAppPreview, /data-platform="ios"/);
 assert.match(iosAppPreview, /Logo_Symbol_Transparent\.png/);
+assert.match(iosAppPreview, /class="splash-screen"/);
+for (const [platform, styles] of [['Android', androidPreviewStyles], ['iOS', iosPreviewStyles]]) {
+  assert.match(styles, /\.splash-screen\s*\{/);
+  assert.match(styles, /@keyframes splash-arrive/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+  assert.match(styles, /\.home-brand\s*\{/);
+  assert.match(styles, /content-enter/);
+}
+assert.match(androidAppSource, /private fun SplashScreen\(\)/);
+assert.match(androidAppSource, /AnimatedContent\(/);
+assert.match(iosAppSource, /private struct SplashView: View/);
+assert.match(iosAppSource, /accessibilityReduceMotion/);
 assert.match(mobilePreviewScript, /Annual Maintenance Contracts/);
 assert.match(mobilePreviewScript, /Request a consultation/);
 assert.match(mobilePreviewScript, /This preview does not use or invent sample testimonials/);
@@ -192,8 +210,8 @@ try {
     const mobileAppPage = await response.text();
     assert.match(mobileAppPage, /<title>Mobile App \| Datta Guru Tech Solution<\/title>/);
     assert.match(mobileAppPage, /styles\.css\?v=mobile-app-2026-11/);
-    assert.match(mobileAppPage, /Android download coming soon/);
-    assert.match(mobileAppPage, /iOS download coming soon/);
+    assert.match(mobileAppPage, /No signed APK has been published yet/);
+    assert.match(mobileAppPage, /No TestFlight or App Store build has been published yet/);
     assert.match(mobileAppPage, /No installation packages are available yet/);
     assert.equal((mobileAppPage.match(/<button[^>]*disabled/g) || []).length, 2);
   }
@@ -278,7 +296,7 @@ try {
     assert.match(await response.text(), /<h1(?:\s[^>]*)?>/);
   }
   response = await fetch(`${base}/preview/mobile-app.html`);
-  assert.match(await response.text(), /iOS download coming soon/);
+  assert.match(await response.text(), /No TestFlight or App Store build has been published yet/);
   response = await fetch(`${base}/preview/contact.html`);
   assert.match(await response.text(), /id="enquiry-form"/);
 
