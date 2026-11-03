@@ -19,6 +19,63 @@ body {
   font: 16px/1.65 system-ui, -apple-system, Segoe UI, sans-serif;
 }
 
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .75rem;
+  background: radial-gradient(ellipse at center, #244a76 0%, #102641 72%);
+  color: white;
+  pointer-events: none;
+  animation: splash-fade-out .65s ease 1.15s forwards;
+}
+.splash-screen img {
+  width: clamp(5rem, 12vw, 8rem);
+  filter: drop-shadow(0 0 1.1rem rgba(245, 183, 64, .48));
+  animation: splash-logo-in .75s cubic-bezier(.2,.8,.2,1) both;
+}
+.splash-screen span {
+  font-size: clamp(1.05rem, 3vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-align: center;
+  animation: splash-title-in .55s .15s ease both;
+}
+.splash-screen i {
+  width: min(12rem, 45vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255,255,255,.2);
+}
+.splash-screen i::after {
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c58d2c, #ffe09a, #c58d2c);
+  content: "";
+  animation: splash-progress .8s .25s ease-in-out both;
+}
+@keyframes splash-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes splash-logo-in {
+  from { opacity: 0; transform: translateY(12px) scale(.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes splash-title-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes splash-progress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(240%); }
+}
+
 a { color: #2563eb; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
   outline: 3px solid var(--gold);
@@ -39,6 +96,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   position: sticky;
   top: 0;
   z-index: 10;
+  animation: header-arrive .55s ease both;
+}
+@keyframes header-arrive {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .nav {
   display: flex;
@@ -93,11 +155,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-weight: 650;
   padding: 0.4rem 0;
   border-bottom: 2px solid transparent;
-  transition: border-color 0.2s, color 0.2s;
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
 }
 .links a:hover {
   border-bottom-color: var(--gold);
   color: var(--gold);
+  transform: translateY(-1px);
 }
 .service-menu {
   position: relative;
@@ -248,6 +311,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* Buttons – glossy */
 .btn {
+  position: relative;
+  overflow: hidden;
   display: inline-block;
   padding: .75rem 1.4rem;
   border-radius: .6rem;
@@ -258,11 +323,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-weight: 750;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(217,119,6,0.35);
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
 }
 .btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgba(217,119,6,0.45);
+  filter: saturate(1.12);
 }
 .btn.alt {
   background: rgba(255,255,255,0.15);
@@ -276,6 +342,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Sections */
+main { animation: page-arrive .65s .08s ease both; }
+@keyframes page-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 section {
   padding: 3.5rem 0;
   scroll-margin-top: 110px;
@@ -295,7 +366,9 @@ section {
 .service-page h1 { color: var(--navy); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.15; }
 .service-intro { max-width: 800px; margin: 2.5rem 0; }
 .service-intro .tag { color: var(--gold); }
-.service-intro > p:last-child { color: var(--muted); font-size: 1.12rem; }
+.service-explainer { display: grid; gap: .55rem; margin-top: 1rem; }
+.service-explainer p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+.service-explainer strong { color: var(--navy); }
 .service-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .service-page-actions { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-top: 2rem; }
 h2 {
@@ -317,11 +390,23 @@ h2 {
   box-shadow: 0 4px 16px rgba(0,0,0,0.06);
   transition: box-shadow 0.2s, transform 0.2s;
 }
+.cards > .card { animation: card-arrive .55s ease backwards; }
+.cards > .card:nth-child(2) { animation-delay: .06s; }
+.cards > .card:nth-child(3) { animation-delay: .12s; }
+.cards > .card:nth-child(4) { animation-delay: .18s; }
+.cards > .card:nth-child(5) { animation-delay: .24s; }
+.cards > .card:nth-child(6) { animation-delay: .3s; }
+.cards > .card:nth-child(n+7) { animation-delay: .36s; }
+@keyframes card-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .card:hover {
   box-shadow: 0 8px 28px rgba(0,0,0,0.10);
   transform: translateY(-2px);
 }
 .card h3 { margin-top: 0; color: var(--navy); }
+.service-summary { min-height: 3.3em; margin: -.35rem 0 1rem; color: var(--muted); line-height: 1.5; }
 .muted, .note { color: var(--muted); }
 
 /* Table */
@@ -678,6 +763,11 @@ footer h2 { color: white; }
 .foot { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 .small { font-size: .88rem; }
 ul { padding-left: 1.25rem; }
+footer { animation: footer-arrive .7s ease both; }
+@keyframes footer-arrive {
+  from { opacity: .8; }
+  to { opacity: 1; }
+}
 
 /* Responsive */
 @media (max-width: 760px) {
@@ -693,6 +783,7 @@ ul { padding-left: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .splash-screen { display: none; }
   *,
   *::before,
   *::after {

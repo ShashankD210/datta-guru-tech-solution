@@ -86,13 +86,22 @@ try {
   assert.match(response.headers.get('content-type'), /text\/html/);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
+  response = await fetch(`${base}/scroll-position.js`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /javascript/);
+  assert.match(await response.text(), /navigationEntry\?\.type === 'reload'/);
+  response = await fetch(base);
+  assert.equal(response.status, 200);
   const homepage = await response.text();
   assert.match(homepage, /Request a Consultation/);
+  assert.match(homepage, /class="splash-screen" aria-hidden="true"/);
+  assert.match(homepage, /<script src="scroll-position\.js"><\/script>/);
   assert.doesNotMatch(homepage, /Project Cost Estimator|id="calculator"|calculator\.js/);
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
-  assert.match(homepage, /styles\.css\?v=services-submenu/);
+  assert.match(homepage, /styles\.css\?v=site-splash-effects/);
+  assert.equal((homepage.match(/class="service-summary"/g) || []).length, 10);
   const servicePages = [
     ['it-infrastructure-management', 'IT Infrastructure Management'],
     ['networking', 'Networking'],
@@ -114,10 +123,14 @@ try {
     assert.match(response.headers.get('content-type'), /text\/html/);
     const servicePage = await response.text();
     assert.ok(servicePage.includes(`<h1>${serviceTitle}</h1>`), `Missing service heading: ${serviceTitle}`);
+    assert.match(servicePage, /class="splash-screen" aria-hidden="true"/);
+    assert.match(servicePage, /<script src="\.\.\/scroll-position\.js"><\/script>/);
+    assert.match(servicePage, /<div class="service-explainer">[\s\S]*?<strong>What it is:<\/strong>[\s\S]*?<strong>Why it matters:<\/strong>[\s\S]*?<strong>How it works:<\/strong>[\s\S]*?<\/div>/);
     assert.match(servicePage, /href="\.\.\/index\.html#enquiry"/);
 
     response = await fetch(`${base}/preview/services/${serviceSlug}.html`);
     assert.equal(response.status, 200);
+    assert.match(await response.text(), /<div class="service-explainer">[\s\S]*?<strong>What it is:<\/strong>[\s\S]*?<strong>Why it matters:<\/strong>[\s\S]*?<strong>How it works:<\/strong>[\s\S]*?<\/div>/);
   }
 
   response = await fetch(`${base}/privacy.html`);
@@ -137,7 +150,7 @@ try {
   assert.match(preproductionPreview, /Request a Consultation/);
   assert.doesNotMatch(preproductionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
 
-  response = await fetch(`${base}/preview/styles.css?v=services-submenu`);
+  response = await fetch(`${base}/preview/styles.css?v=site-splash-effects`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/css/);
 
