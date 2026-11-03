@@ -8,7 +8,7 @@ The Render Blueprint creates a Node web service and a PostgreSQL database for **
 2. Review and apply `render.yaml`. It creates a free web service and free PostgreSQL database in Oregon; the Blueprint wires the database's internal connection string into `DATABASE_URL`. Confirm provider region, networking, TLS certificate validation, backups, logs, retention, and current plan limits in Render before processing real personal data.
 3. Confirm `APP_ENV=preproduction`, generated `RATE_LIMIT_SALT`, `DATABASE_SSL=true`, build command `npm ci && npm run build`, start command `npm start`, and health check `/healthz`.
 4. Confirm Render creates the web service and its dedicated PostgreSQL database. The Blueprint disables direct push-triggered web deployments; GitHub Actions deploys the `staging` branch after tests pass.
-5. Configure the GitHub Environment secrets, health-check variable, and workflow as described in the [deployment workflow guide](../docs/DEPLOYMENT_WORKFLOW.md).
+5. Configure the GitHub Environment secrets, health-check variable, and workflow as described in the [deployment workflow guide](./DEPLOYMENT_WORKFLOW.md).
 6. Confirm the preproduction deployment's `/healthz` returns `200`, the homepage loads, `GET /api/enquiries` returns `405`, and a consented synthetic test enquiry returns `201`.
 
 ## Preproduction limits

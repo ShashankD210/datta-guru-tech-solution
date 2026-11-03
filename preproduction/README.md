@@ -2,7 +2,7 @@
 
 This folder contains a preproduction environment-variable template and setup notes. The root [`render.yaml`](../render.yaml) defines the preproduction Render service and PostgreSQL database; these files do not provision or modify hosted resources.
 
-For deployment steps and limitations, see [RENDER_DEPLOY.md](./RENDER_DEPLOY.md).
+For deployment steps and limitations, see the [Render preproduction guide](../deployment/PREPRODUCTION_RENDER.md).
 
 Configure these values in the preproduction host's environment settings:
 

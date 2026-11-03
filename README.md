@@ -82,7 +82,7 @@ This repository includes a multi-environment blueprint configured in [`render.ya
 
 For initial provisioning, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository. Once the Blueprint has created the services and databases and GitHub deployment settings are configured, GitHub Actions can deploy preproduction from `staging` and production from `main` (with approval in the GitHub `production` Environment). Deployments remain disabled until their repository enable variables are explicitly set. Use the workflow's manual dispatch options for a service deployment or a standalone database-schema application.
 
-Before enabling the workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./docs/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./preproduction/RENDER_DEPLOY.md).
+Before enabling the workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./deployment/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./deployment/PREPRODUCTION_RENDER.md).
 
 ---
 
