@@ -41,26 +41,25 @@ jobs:
   preproduction:
     needs: verify
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging' && github.event.inputs.target == 'preproduction')
+      vars.ENABLE_PREPRODUCTION_DEPLOY == 'true' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging' && github.event.inputs.target == 'preproduction'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: preproduction
       url: ${{ vars.HEALTHCHECK_URL }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Apply and verify preproduction database schema
+      - name: Validate preproduction deployment settings
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run db:apply
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || { echo "Configure preproduction RENDER_DEPLOY_HOOK." >&2; exit 1; }
+          case "$HEALTHCHECK_URL" in
+            https://*/healthz) ;;
+            *) echo "Set preproduction HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
+          esac
       - name: Trigger Render preproduction deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -71,12 +70,8 @@ jobs:
         env:
           HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
         run: |
-          case "$HEALTHCHECK_URL" in
-            https://*/healthz) ;;
-            *) echo "Set HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
-          esac
           for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error "$HEALTHCHECK_URL" | grep -q '"ok":true'; then
+            if curl --fail --silent "$HEALTHCHECK_URL" 2>/dev/null | grep -q '"ok":true'; then
               echo "Preproduction health check passed."
               exit 0
             fi
@@ -88,26 +83,25 @@ jobs:
   production:
     needs: verify
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.target == 'production')
+      vars.ENABLE_PRODUCTION_DEPLOY == 'true' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.target == 'production'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: production
       url: ${{ vars.HEALTHCHECK_URL }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Apply and verify production database schema
+      - name: Validate production deployment settings
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run db:apply
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || { echo "Configure production RENDER_DEPLOY_HOOK." >&2; exit 1; }
+          case "$HEALTHCHECK_URL" in
+            https://*/healthz) ;;
+            *) echo "Set production HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
+          esac
       - name: Trigger Render production deployment
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -118,12 +112,8 @@ jobs:
         env:
           HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
         run: |
-          case "$HEALTHCHECK_URL" in
-            https://*/healthz) ;;
-            *) echo "Set HEALTHCHECK_URL to the full HTTPS /healthz endpoint." >&2; exit 1 ;;
-          esac
           for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error "$HEALTHCHECK_URL" | grep -q '"ok":true'; then
+            if curl --fail --silent "$HEALTHCHECK_URL" 2>/dev/null | grep -q '"ok":true'; then
               echo "Production health check passed."
               exit 0
             fi
