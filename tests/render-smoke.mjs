@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { cleanupExpiredRateLimits, createRenderServer, getClientIp } from '../render-server.js';
 import { applySchema } from '../src/database.js';
+
+const [mobilePreviewScript, androidAppPreview, iosAppPreview] = await Promise.all([
+  readFile(new URL('../mobile-application/preview.js', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/preview/index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/preview/index.html', import.meta.url), 'utf8'),
+]);
+assert.match(androidAppPreview, /Interactive Android app preview/);
+assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(iosAppPreview, /Interactive iOS app preview/);
+assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(mobilePreviewScript, /Annual Maintenance Contracts/);
+assert.match(mobilePreviewScript, /Request a consultation/);
+assert.match(mobilePreviewScript, /This preview does not use or invent sample testimonials/);
 
 const schemaQueries = [];
 await applySchema({
@@ -122,19 +136,46 @@ try {
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
-  assert.match(homepage, /styles\.css\?v=site-audit-2026-11/);
-  assert.match(homepage, /reviews\.js\?v=honest-review-state/);
-  assert.equal((homepage.match(/class="service-summary"/g) || []).length, 10);
-  assert.match(homepage, /name="service" required/);
+  assert.match(homepage, /styles\.css\?v=compact-reading-2026-11/);
+  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact', 'privacy']) {
+    response = await fetch(`${base}/${page}.html`);
+    assert.equal(response.status, 200, `Missing main website page: ${page}.html`);
+    const pageHtml = await response.text();
+    assert.match(pageHtml, /<h1(?:\s[^>]*)?>/);
+    for (const navigationPage of ['index.html', 'company.html', 'partners.html', 'services.html', 'mobile-app.html', 'clients.html', 'faq.html', 'contact.html']) {
+      assert.match(pageHtml, new RegExp(`href="(?:\\.\\./)?${navigationPage.replace('.', '\\.')}"`), `${page}.html navigation should link to ${navigationPage}`);
+    }
+    response = await fetch(`${base}/mobile-app.html`);
+    const mobileAppPage = await response.text();
+    assert.match(mobileAppPage, /<title>Mobile App \| Datta Guru Tech Solution<\/title>/);
+    assert.match(mobileAppPage, /styles\.css\?v=mobile-app-2026-11/);
+    assert.match(mobileAppPage, /Android download coming soon/);
+    assert.match(mobileAppPage, /iOS download coming soon/);
+    assert.match(mobileAppPage, /No installation packages are available yet/);
+    assert.equal((mobileAppPage.match(/<button[^>]*disabled/g) || []).length, 2);
+  }
+  response = await fetch(`${base}/services.html`);
+  const serviceOverview = await response.text();
+  assert.equal((serviceOverview.match(/class="card"><h2>/g) || []).length, 10);
+  response = await fetch(`${base}/contact.html`);
+  const contactPage = await response.text();
+  assert.match(contactPage, /id="enquiry-form"/);
+  assert.match(contactPage, /name="service" required/);
   for (const service of [
     'it-infrastructure-management', 'networking', 'cybersecurity-solutions', 'it-audit-grc',
     'hardware-maintenance', 'software-installation', 'data-center-maintenance',
     'cloud-computing', 'remote-support', 'annual-maintenance-contracts',
   ]) {
-    assert.match(homepage, new RegExp(`<option value="${service}">`));
+    assert.match(contactPage, new RegExp(`<option value="${service}">`));
   }
-  assert.equal((homepage.match(/<select id="enquiry-service"[\s\S]*?<\/select>/)?.[0].match(/<option /g) || []).length, 13);
-  assert.match(homepage, /Approval does not imply independent verification/);
+  assert.equal((contactPage.match(/<select id="enquiry-service"[\s\S]*?<\/select>/)?.[0].match(/<option /g) || []).length, 13);
+  response = await fetch(`${base}/clients.html`);
+  const clientsPage = await response.text();
+  assert.match(clientsPage, /Approval does not imply independent verification/);
+  assert.match(clientsPage, /reviews\.js\?v=honest-review-state/);
+  assert.match(clientsPage, /id="review-form"/);
+  response = await fetch(`${base}/faq.html`);
+  assert.equal((await response.text()).match(/class="faq-item"/g)?.length, 7);
   assert.doesNotMatch(homepage, /99\.9%|100%|zero-downtime|guaranteed response times|24 to 48 hours/);
   const reviewsScript = await (await fetch(`${base}/reviews.js?v=honest-review-state`)).text();
   assert.doesNotMatch(reviewsScript, /defaultApprovedReviews|Verified Client/);
@@ -153,7 +194,7 @@ try {
   ];
   for (const [serviceSlug, serviceTitle] of servicePages) {
     assert.match(homepage, new RegExp(`href="services/${serviceSlug}\\.html"`));
-    assert.match(homepage, new RegExp(`id="${serviceSlug}"`));
+    assert.match(serviceOverview, new RegExp(`href="services/${serviceSlug}\\.html"`));
 
     response = await fetch(`${base}/services/${serviceSlug}.html`);
     assert.equal(response.status, 200);
@@ -161,10 +202,11 @@ try {
     const servicePage = await response.text();
     assert.ok(servicePage.includes(`<h1>${serviceTitle}</h1>`), `Missing service heading: ${serviceTitle}`);
     assert.match(servicePage, /class="splash-screen" aria-hidden="true"/);
-    assert.match(servicePage, /styles\.css\?v=site-audit-2026-11/);
+    assert.match(servicePage, /styles\.css\?v=compact-reading-2026-11/);
     assert.match(servicePage, /<script src="\.\.\/scroll-position\.js"><\/script>/);
+    assert.match(servicePage, /href="\.\.\/mobile-app\.html">Mobile App<\/a>/);
     assert.match(servicePage, /<div class="service-explainer">[\s\S]*?<strong>What it is:<\/strong>[\s\S]*?<strong>Why it matters:<\/strong>[\s\S]*?<strong>How it works:<\/strong>[\s\S]*?<\/div>/);
-    assert.match(servicePage, /href="\.\.\/index\.html#enquiry"/);
+    assert.match(servicePage, /href="\.\.\/contact\.html#enquiry"/);
 
     response = await fetch(`${base}/preview/services/${serviceSlug}.html`);
     assert.equal(response.status, 200);
@@ -187,8 +229,17 @@ try {
   const preproductionPreview = await response.text();
   assert.match(preproductionPreview, /Request a Consultation/);
   assert.doesNotMatch(preproductionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
+  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact']) {
+    response = await fetch(`${base}/preview/${page}.html`);
+    assert.equal(response.status, 200, `Missing preproduction preview page: ${page}.html`);
+    assert.match(await response.text(), /<h1(?:\s[^>]*)?>/);
+  }
+  response = await fetch(`${base}/preview/mobile-app.html`);
+  assert.match(await response.text(), /iOS download coming soon/);
+  response = await fetch(`${base}/preview/contact.html`);
+  assert.match(await response.text(), /id="enquiry-form"/);
 
-  response = await fetch(`${base}/preview/styles.css?v=site-audit-2026-11`);
+  response = await fetch(`${base}/preview/styles.css?v=compact-reading-2026-11`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/css/);
 
@@ -320,6 +371,10 @@ try {
   const productionPreview = await response.text();
   assert.match(productionPreview, /Request a Consultation/);
   assert.doesNotMatch(productionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
+  for (const page of ['company', 'partners', 'services', 'clients', 'faq', 'contact']) {
+    const pageResponse = await fetch(`${productionPreviewUrl}${page}.html`);
+    assert.equal(pageResponse.status, 200, `Missing production preview page: ${page}.html`);
+  }
   const productionServicePage = await fetch(`${productionPreviewUrl}services/networking.html`);
   assert.equal(productionServicePage.status, 200);
   assert.match(await productionServicePage.text(), /<h1>Networking<\/h1>/);

@@ -19,9 +19,9 @@ For an in-depth architectural breakdown, sequence flows, data models, and multi-
 
 ## 🚀 Key Platform Features
 
-- **Responsive Single-Page Application**: Light, glossy aesthetic built with modern vanilla web standards.
-- **Dynamic Product Sections**: Home, Leadership, Strategic Alliances & Vendors, Services, Technical Staffing, and FAQ.
-- **Client-Side Cost Estimator**: Real-time project price calculation without server round-trips.
+- **Responsive Multi-Page Website**: Dedicated pages for Home, Company, Partners, Service Overview, Mobile App, Clients, FAQ, Contact, and Privacy.
+- **Individual Service Pages**: Separate detail pages for all 10 service areas, linked from the Services navigation.
+- **Mobile Applications**: Separate native Android and iOS app projects. The Mobile App page will publish signed install/store links after platform release builds are ready; no APK, IPA, or store listing is available yet.
 - **Secure Consultation Inquiries (`/api/enquiries`)**: Input validation, bot honeypots, SHA-256 rate limiting, and automated reference generation (`DG-XXXXXXXX`).
 - **Moderated Customer Reviews (`/api/reviews`)**: Client submission pipeline where reviews require administrative approval before being published.
 - **Dual-Environment Infrastructure**: Isolated **Production** and **Pre-production (Staging)** environments defined in [`render.yaml`](./render.yaml).

@@ -1,0 +1,361 @@
+package in.dattaguru.techsolution
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+private val navy = androidx.compose.ui.graphics.Color(0xFF1E3A5F)
+private val serviceList = listOf(
+    Service("IT Infrastructure Management", "Coordinated support for business systems, data centers, hardware, and planned infrastructure improvements.", "Reliable infrastructure helps reduce avoidable disruption and gives teams a clear path for maintaining and improving essential systems.", "We review your environment and priorities, agree the scope, then coordinate support and improvement work with your team."),
+    Service("Networking", "Planning, deployment, and operational support for the networks that connect users, sites, and systems.", "Stable network connections help people access business applications and communicate reliably across locations.", "We assess your sites and connectivity needs, then agree a practical plan for implementation or ongoing support."),
+    Service("Cybersecurity Solutions", "Advisory and assessment planning to identify security gaps, strengthen defenses, and prioritize remediation.", "Understanding security risks helps organizations make informed decisions to protect their systems, information, and operations.", "We discuss your objectives, define an authorized scope, and provide findings with practical remediation guidance."),
+    Service("IT Audit & GRC", "Guidance on IT controls, governance, risk management, audit readiness, and compliance preparation.", "Clear controls and documented practices help teams understand responsibilities, address gaps, and prepare for relevant reviews.", "We clarify your objectives, review existing practices, and identify actions aligned with your requirements and risk priorities."),
+    Service("Hardware Maintenance", "Diagnostics, maintenance coordination, and lifecycle planning for servers and network equipment.", "Regular attention can surface equipment issues earlier and help organizations plan repairs or replacements before disruption grows.", "We review equipment and support needs, then coordinate agreed repairs, upkeep, or replacement planning."),
+    Service("Software Installation & Licensing", "Installation and configuration of business software, with coordination for customer-provided licenses.", "A planned setup helps software work with your environment and ensures licensing responsibilities are considered before deployment.", "We confirm system requirements and license responsibilities, agree implementation steps, then coordinate the installation."),
+    Service("Data Center Operations Maintenance", "Routine operational checks, maintenance planning, and issue coordination for data-center infrastructure.", "Consistent oversight helps teams spot operational concerns and maintain dependable systems that support business services.", "We review operating requirements, agree maintenance activities and access procedures, and coordinate approved work."),
+    Service("Cloud Computing", "Advisory and migration planning for workloads on AWS, Google Cloud, and Microsoft Azure.", "A considered cloud approach helps align workloads with business needs while accounting for security, reliability, and ongoing costs.", "We review your infrastructure, workloads, and goals, then outline cloud options and a migration or support approach."),
+    Service("Remote Support Assistance", "Helpdesk and engineering assistance delivered remotely using customer-approved access and support channels.", "Remote help can resolve many technical issues without waiting for an on-site visit, supporting teams across different locations.", "We agree supported systems, secure access, contact channels, and escalation expectations before assisting remotely."),
+    Service("Annual Maintenance Contracts", "A planned schedule of maintenance and support activities defined for an agreed service period and scope.", "An agreed plan clarifies responsibilities and helps organizations schedule upkeep; the right coverage depends on each environment.", "We review covered systems and priorities, then document maintenance activities, responsibilities, and service expectations.")
+)
+
+private val faqItems = listOf(
+    "How do you scope a project?" to "We discuss your requirements, current environment, constraints, and desired outcomes. Scope, responsibilities, timeline, and cost are confirmed in a written proposal.",
+    "How quickly can technical staff be deployed?" to "Availability and start dates depend on the role, location, and agreed requirements. We confirm timelines after reviewing the request.",
+    "Are your services backed by service-level agreements?" to "Service levels, response targets, coverage hours, and escalation paths can be defined in a written agreement when applicable. They are not guaranteed unless included in the agreed contract.",
+    "What cybersecurity and compliance frameworks do you assist with?" to "Our advisory may cover security readiness, remediation planning, control documentation, ISO 27001 implementation support, and privacy readiness. Certification and independent attestations require appropriately authorized or accredited providers.",
+    "Do you offer customized Annual Maintenance Contracts?" to "Maintenance scope can be planned for systems and equipment based on the environment, coverage needs, and agreed responsibilities.",
+    "How is project cost estimated?" to "Estimates depend on scope, requirements, delivery timelines, and any third-party products or services. Contact us for a tailored proposal."
+)
+
+private enum class AppTab(val label: String, val marker: String) {
+    Home("Home", "⌂"),
+    Services("Services", "◈"),
+    Company("Company", "◎"),
+    More("More", "⋯"),
+    Contact("Contact", "✉")
+}
+
+private data class Service(val title: String, val what: String, val why: String, val how: String)
+private data class ClientReview(val name: String, val company: String, val rating: Int, val comment: String)
+private sealed interface ReviewState {
+    data object Loading : ReviewState
+    data class Loaded(val reviews: List<ClientReview>) : ReviewState
+    data class Failed(val message: String) : ReviewState
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary = navy, secondary = androidx.compose.ui.graphics.Color(0xFF2E7D7B))) {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    DattaGuruApp()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DattaGuruApp() {
+    var selectedTab by remember { mutableStateOf(AppTab.Home) }
+    var selectedService by remember { mutableStateOf<Service?>(null) }
+    var selectedMorePage by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                AppTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = {
+                            selectedTab = tab
+                            selectedService = null
+                            selectedMorePage = null
+                        },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        when (selectedTab) {
+            AppTab.Home -> HomeScreen(padding, onServices = { selectedTab = AppTab.Services }, onContact = { selectedTab = AppTab.Contact })
+            AppTab.Services -> ServicesScreen(padding, selectedService, onSelect = { selectedService = it }, onContact = { selectedTab = AppTab.Contact })
+            AppTab.Company -> CompanyScreen(padding)
+            AppTab.More -> MoreScreen(padding, selectedMorePage, onSelect = { selectedMorePage = it })
+            AppTab.Contact -> ContactScreen(padding)
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(padding: PaddingValues, onServices: () -> Unit, onContact: () -> Unit) {
+    PageColumn(padding) {
+        Text("DATTA GURU TECH SOLUTION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text("Technology support for your business", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Practical IT infrastructure, cybersecurity advisory, governance, cloud, and support services.")
+        ActionCard("Explore services", "See what we do and how each service can help.", onServices)
+        ActionCard("Request a consultation", "Tell our team about your requirements.", onContact)
+        InfoCard("Our approach", "We understand your requirements, agree a clear scope, and coordinate practical work with your team. Deliverables, timelines, and service expectations are confirmed in writing.")
+    }
+}
+
+@Composable
+private fun ServicesScreen(padding: PaddingValues, selected: Service?, onSelect: (Service?) -> Unit, onContact: () -> Unit) {
+    PageColumn(padding) {
+        Text(if (selected == null) "Our Services" else selected.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        if (selected == null) {
+            Text("Explore each service to understand its scope, value, and approach.")
+            serviceList.forEach { service ->
+                ActionCard(service.title, service.what) { onSelect(service) }
+            }
+        } else {
+            Text("What it is", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(selected.what)
+            Text("Why it matters", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(selected.why)
+            Text("How it works", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(selected.how)
+            TextButton(onClick = { onSelect(null) }) { Text("Back to all services") }
+            Button(onClick = onContact) { Text("Request a consultation") }
+        }
+    }
+}
+
+@Composable
+private fun CompanyScreen(padding: PaddingValues) {
+    PageColumn(padding) {
+        Text("Company", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        InfoCard("About us", "Datta Guru Tech Solution supports organizations with IT infrastructure, cybersecurity advisory, governance, cloud, and technical support services.")
+        InfoCard("Leadership", "Shashank Deshpande, Founder. IT infrastructure specialist with 15+ years of experience supporting enterprise systems and SAP environments.")
+        InfoCard("Our approach", "Practical engineering, security-conscious delivery, and clear written agreement on responsibilities, timelines, service levels, and costs.")
+        InfoCard("Office", "407/408, A-Wing, Sagar Tech Plaza, Andheri Kurla Road, Sakinaka, Andheri (East), Mumbai 400072")
+    }
+}
+
+@Composable
+private fun ReviewsScreen(padding: PaddingValues) {
+    var state by remember { mutableStateOf<ReviewState>(ReviewState.Loading) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        state = loadReviews()
+    }
+
+    PageColumn(padding) {
+        Text("Client Reviews", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        when (val current = state) {
+            ReviewState.Loading -> CircularProgressIndicator()
+            is ReviewState.Failed -> {
+                Text(current.message)
+                TextButton(onClick = {
+                    state = ReviewState.Loading
+                    scope.launch { state = loadReviews() }
+                }) { Text("Try again") }
+            }
+            is ReviewState.Loaded -> if (current.reviews.isEmpty()) {
+                Text("No approved reviews are available yet.")
+            } else {
+                current.reviews.forEach { review ->
+                    InfoCard(
+                        review.name + if (review.company.isBlank()) "" else " · ${review.company}",
+                        "${"★".repeat(review.rating.coerceIn(0, 5))}  ${review.comment}"
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: (String?) -> Unit) {
+    when (selectedPage) {
+        "FAQs" -> PageColumn(padding) {
+            Text("Frequently Asked Questions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            faqItems.forEach { (question, answer) -> InfoCard(question, answer) }
+            TextButton(onClick = { onSelect(null) }) { Text("Back to More") }
+        }
+        "Client reviews" -> ReviewsScreen(padding)
+        else -> PageColumn(padding) {
+            Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            ActionCard("Frequently Asked Questions", "Answers about projects, service levels, and engagement.") { onSelect("FAQs") }
+            ActionCard("Client Reviews", "Read reviews approved for publication.") { onSelect("Client reviews") }
+        }
+    }
+}
+
+@Composable
+private fun ContactScreen(padding: PaddingValues) {
+    val baseUrl = remember { BuildConfig.API_BASE_URL.trimEnd('/') }
+    val contactUrl = remember { "$baseUrl/contact.html" }
+    var loadError by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Text(
+            "Consultation form",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+        if (loadError) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("The contact form could not be loaded. Check your connection and try again.")
+                Button(onClick = {
+                    loadError = false
+                    reloadKey += 1
+                }) { Text("Reload form") }
+            }
+        }
+        key(reloadKey) {
+            AndroidView(
+                modifier = Modifier.weight(1f),
+                factory = { context ->
+                    WebView(context).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = false
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                val uri = request.url
+                                if (uri.scheme == "https" && uri.host == Uri.parse(baseUrl).host) return false
+                                if (uri.scheme == "tel" || uri.scheme == "mailto" || uri.scheme == "https") {
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                    } catch (_: ActivityNotFoundException) {
+                                        loadError = true
+                                    }
+                                }
+                                return true
+                            }
+
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                                if (request.isForMainFrame) loadError = true
+                            }
+                        }
+                        loadUrl(contactUrl)
+                    }
+                },
+                update = { webView ->
+                    if (!loadError && webView.url == null) webView.loadUrl(contactUrl)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageColumn(padding: PaddingValues, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun ActionCard(title: String, summary: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        onClick = onClick
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(summary)
+            Text("Learn more  →", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, description: String) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(description)
+        }
+    }
+}
+
+private suspend fun loadReviews(): ReviewState = withContext(Dispatchers.IO) {
+    val connection = URL("${BuildConfig.API_BASE_URL.trimEnd('/')}/api/reviews").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Accept", "application/json")
+        if (connection.responseCode !in 200..299) {
+            throw IOException("The review service is temporarily unavailable.")
+        }
+        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val reviews = json.getJSONArray("reviews")
+        val parsed = (0 until reviews.length()).map { index ->
+            val item = reviews.getJSONObject(index)
+            ClientReview(
+                name = item.optString("name", "Client"),
+                company = item.optString("company", ""),
+                rating = item.optInt("rating", 0),
+                comment = item.optString("comment", "")
+            )
+        }
+        ReviewState.Loaded(parsed)
+    } catch (error: IOException) {
+        ReviewState.Failed(error.message ?: "Client reviews are temporarily unavailable.")
+    } catch (error: JSONException) {
+        ReviewState.Failed("Client reviews could not be read. Please try again later.")
+    } finally {
+        connection.disconnect()
+    }
+}

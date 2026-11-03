@@ -1,6 +1,6 @@
 # Datta Guru Tech Solution — System Architecture & Technical Specifications
 
-This document outlines the end-to-end software architecture, data flow, security model, multi-environment deployment topology, and operational runbook for the **Datta Guru Tech Solution** platform.
+This document outlines the end-to-end software architecture, data flow, security model, multi-environment deployment topology, and operational runbook for the **Datta Guru Tech Solution** platform. Native application source lives separately under [`mobile-application/android/`](../mobile-application/android/) and [`mobile-application/ios/`](../mobile-application/ios/); signed release packages are not yet available.
 
 ---
 
@@ -14,7 +14,7 @@ This document outlines the end-to-end software architecture, data flow, security
 
 ```mermaid
 graph TD
-    Client["Client Web Browser / Mobile Device"]
+    Client["Client Web Browser / Native Mobile App"]
 
     subgraph "Edge & Network Layer"
         DNS["DNS & TLS Termination (Render Edge / Cloudflare)"]
@@ -42,6 +42,7 @@ graph TD
     end
 
     Client -->|HTTPS / Port 443| DNS
+    Client -->|GET approved reviews| ReviewsHandler
     DNS --> SecHeaders
     SecHeaders --> Router
     
@@ -113,18 +114,13 @@ graph LR
 ## 4. Application Components & Modules
 
 ### 4.1 Frontend Layer (`public/`)
-- **`index.html`**: Single-Page responsive layout with semantic sections:
-  - **Home**: Company positioning, core service catalog, and trust counters.
-  - **Company**: Leadership profile of Shashank Deshpande (15+ yrs experience), circular avatar, and Mumbai HQ.
-  - **Partners**: Strategic corporate alliances (Aletheia Technologies & Infotech), vendor ecosystem (AWS, Azure, GCP, Cisco, Fortinet, HPE), and SI/CSP/AMC engagement models.
-  - **Services**: IT Infrastructure, Cybersecurity, GRC, Cloud, and the 4-step delivery lifecycle.
-  - **Rate Card**: Downloadable service catalog and indicative rates PDF.
-  - **Reviews**: Moderated client feedback cards and new submission modal.
-  - **FAQ**: Interactive accordion addressing SLA, deployment timelines, and compliance.
-  - **Contact**: Secure consultation form and footer details.
+- **`index.html`**: Home page with company positioning and navigation to the standalone site pages.
+- **`company.html`**, **`partners.html`**, **`clients.html`**, **`faq.html`**, and **`contact.html`**: Dedicated pages for the main navigation tabs.
+- **`services.html`**: Service overview linking to 10 individual pages under **`services/`**; each detail page explains the service and its scope.
+- **`privacy.html`**: Privacy notice for enquiry and review data.
 - **`styles.css`**: Light & glossy design system utilizing modern CSS custom properties, backdrop blur, CSS grid, and responsive breakpoints.
 - **`enquiry.js`**: Asynchronous submission controller with real-time field validation and animated status badges.
-- **`reviews.js`**: Fetches verified approved testimonials (`GET /api/reviews`) and handles submission of new feedback.
+- **`reviews.js`**: Fetches approved reviews (`GET /api/reviews`) and handles submission of new feedback for moderation.
 
 ### 4.2 Application Server Layer (`render-server.js`)
 - Built on Node.js native `http`, `crypto`, and `url` modules for minimal memory footprint and zero unnecessary dependencies.
