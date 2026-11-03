@@ -17,6 +17,12 @@ Set `DATTA_GURU_BASE_URL` in the app target's Build Settings to the actual live 
 
 The URL must serve `/contact.html` and `/api/reviews`.
 
+## Free device security guidance
+
+The app provides steps to review iOS updates and configuration profiles and links to Apple's security guide. iOS does not allow this app to inspect other installed apps or report a whole-device malware-scan result. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
+
+The iOS `AppIcon` and in-app `BrandLogo` image sets use the website's `Logo_NavyTile.png` and `Logo_Symbol_Transparent.png`, respectively.
+
 ## Build
 
 Open `DattaGuruTechSolution.xcodeproj` in Xcode, select the `DattaGuruTechSolution` scheme, choose an iOS simulator or device, and build/run.

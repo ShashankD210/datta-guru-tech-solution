@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,6 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,6 +78,15 @@ private val faqItems = listOf(
     "What cybersecurity and compliance frameworks do you assist with?" to "Our advisory may cover security readiness, remediation planning, control documentation, ISO 27001 implementation support, and privacy readiness. Certification and independent attestations require appropriately authorized or accredited providers.",
     "Do you offer customized Annual Maintenance Contracts?" to "Maintenance scope can be planned for systems and equipment based on the environment, coverage needs, and agreed responsibilities.",
     "How is project cost estimated?" to "Estimates depend on scope, requirements, delivery timelines, and any third-party products or services. Contact us for a tailored proposal."
+)
+
+private data class SecurityTier(val name: String, val features: List<String>)
+
+private val securityTiers = listOf(
+    SecurityTier("Basic", listOf("On-demand checks of user-selected files", "Clear scan results and guidance")),
+    SecurityTier("Silver", listOf("Batch selection of supported files", "Local scan history")),
+    SecurityTier("Gold", listOf("Scheduled scan reminders", "Exportable scan reports")),
+    SecurityTier("Platinum", listOf("Organization device policies", "Centralized reporting and priority support"))
 )
 
 private enum class AppTab(val label: String, val marker: String) {
@@ -143,6 +156,12 @@ private fun DattaGuruApp() {
 @Composable
 private fun HomeScreen(padding: PaddingValues, onServices: () -> Unit, onContact: () -> Unit) {
     PageColumn(padding) {
+        Image(
+            painter = painterResource(R.drawable.logo_symbol),
+            contentDescription = "Datta Guru Tech Solution logo",
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            contentScale = ContentScale.FillWidth
+        )
         Text("DATTA GURU TECH SOLUTION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Text("Technology support for your business", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Practical IT infrastructure, cybersecurity advisory, governance, cloud, and support services.")
@@ -222,6 +241,7 @@ private fun ReviewsScreen(padding: PaddingValues) {
 @Composable
 private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: (String?) -> Unit) {
     when (selectedPage) {
+        "Mobile Security" -> SecurityScreen(padding, onBack = { onSelect(null) })
         "FAQs" -> PageColumn(padding) {
             Text("Frequently Asked Questions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             faqItems.forEach { (question, answer) -> InfoCard(question, answer) }
@@ -230,9 +250,74 @@ private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: 
         "Client reviews" -> ReviewsScreen(padding)
         else -> PageColumn(padding) {
             Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            ActionCard("Mobile Security", "Open free platform security guidance and review future plan concepts.") { onSelect("Mobile Security") }
             ActionCard("Frequently Asked Questions", "Answers about projects, service levels, and engagement.") { onSelect("FAQs") }
             ActionCard("Client Reviews", "Read reviews approved for publication.") { onSelect("Client reviews") }
         }
+    }
+}
+
+@Composable
+private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var playStoreError by remember { mutableStateOf<String?>(null) }
+
+    PageColumn(padding) {
+        Text("Mobile Security", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        InfoCard(
+            "Free check with Google Play Protect",
+            "Google Play Protect is Google’s built-in app protection. It checks apps when installed and periodically scans Android devices. This app opens Google Play only; it cannot start or read Play Protect scan results."
+        )
+        InfoCard(
+            "Run a scan",
+            "In Google Play, tap your profile picture → Play Protect → Scan. Review any warnings in Play Protect and follow Google's instructions. Keep Play Protect enabled."
+        )
+        Button(onClick = {
+            val playStoreIntent = context.packageManager.getLaunchIntentForPackage("com.android.vending")
+            if (playStoreIntent == null) {
+                playStoreError = "Google Play Store is not available on this device. Open it manually if installed, or use the official Play Protect help page."
+            } else {
+                try {
+                    context.startActivity(playStoreIntent)
+                    playStoreError = null
+                } catch (_: ActivityNotFoundException) {
+                    playStoreError = "Google Play Store could not be opened. Open it manually or use the official Play Protect help page."
+                }
+            }
+        }) {
+            Text("Open Google Play Store")
+        }
+        playStoreError?.let { error ->
+            Text(error, color = MaterialTheme.colorScheme.error)
+        }
+        TextButton(onClick = {
+            try {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://support.google.com/googleplay/answer/2812853?hl=en")
+                    )
+                )
+            } catch (_: ActivityNotFoundException) {
+                playStoreError = "No browser is available to open the Play Protect help page."
+            }
+        }) {
+            Text("Google Play Protect help")
+        }
+        InfoCard(
+            "Scanning limits",
+            "Android restricts access to other apps and their private files. This app does not inspect installed apps or claim a clean scan result; Google Play Protect performs the device check."
+        )
+        securityTiers.forEach { tier ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(tier.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    tier.features.forEach { feature -> Text("• $feature") }
+                    Text("Proposed future plan · not available · pricing not set", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        TextButton(onClick = onBack) { Text("Back to More") }
     }
 }
 

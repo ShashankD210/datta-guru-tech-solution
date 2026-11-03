@@ -7,12 +7,14 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* DattaGuruTechSolutionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* DattaGuruTechSolutionApp.swift */; };
+		A10000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000002 /* DattaGuruTechSolutionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DattaGuruTechSolutionApp.swift; sourceTree = "<group>"; };
 		A10000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000004 /* DattaGuruTechSolution.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DattaGuruTechSolution.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -40,6 +42,7 @@
 			children = (
 				A10000000000000000000002 /* DattaGuruTechSolutionApp.swift */,
 				A10000000000000000000003 /* Info.plist */,
+				A10000000000000000000013 /* Assets.xcassets */,
 			);
 		};
 		A10000000000000000000008 /* Products */ = {
@@ -115,7 +118,9 @@
 		A1000000000000000000000C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+				A10000000000000000000014 /* Assets.xcassets in Resources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -149,6 +154,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DATTA_GURU_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -167,6 +173,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CURRENT_PROJECT_VERSION = 1;
 				DATTA_GURU_BASE_URL = "";
 				GENERATE_INFOPLIST_FILE = NO;

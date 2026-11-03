@@ -82,6 +82,20 @@ private let faqs: [FAQ] = [
     FAQ(question: "How is project cost estimated?", answer: "Estimates depend on scope, requirements, delivery timelines, and any third-party products or services. Contact us for a tailored proposal.")
 ]
 
+private struct SecurityTier: Identifiable {
+    let name: String
+    let features: [String]
+
+    var id: String { name }
+}
+
+private let securityTiers: [SecurityTier] = [
+    SecurityTier(name: "Basic", features: ["On-demand checks of user-selected files", "Clear scan results and guidance"]),
+    SecurityTier(name: "Silver", features: ["Batch selection of supported files", "Local scan history"]),
+    SecurityTier(name: "Gold", features: ["Scheduled scan reminders", "Exportable scan reports"]),
+    SecurityTier(name: "Platinum", features: ["Organization device policies", "Centralized reporting and priority support"])
+]
+
 private struct RootView: View {
     @State private var selectedTab: AppTab = .home
 
@@ -126,6 +140,11 @@ private struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Image("BrandLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: 250)
+                    .accessibilityLabel("Datta Guru Tech Solution logo")
                 Text("DATTA GURU TECH SOLUTION")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(brandNavy)
@@ -212,6 +231,11 @@ private struct MoreView: View {
     var body: some View {
         List {
             NavigationLink {
+                SecurityView()
+            } label: {
+                Label("Mobile Security", systemImage: "checkmark.shield")
+            }
+            NavigationLink {
                 FAQView()
             } label: {
                 Label("Frequently Asked Questions", systemImage: "questionmark.circle")
@@ -228,6 +252,45 @@ private struct MoreView: View {
             }
         }
         .navigationTitle("More")
+    }
+}
+
+private struct SecurityView: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Planned malware and file-safety feature")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                InfoPanel(
+                    title: "Free built-in iPhone protection",
+                    text: "iOS includes system security protections, but third-party apps cannot inspect other installed apps or run an antivirus scan across the device. This app cannot see or report your iPhone’s security status."
+                )
+                InfoPanel(
+                    title: "Review device settings",
+                    text: "Install the latest iOS updates in Settings → General → Software Update. Review Settings → General → VPN & Device Management for configuration profiles you do not recognize. On organization-managed devices, ask your administrator before changing a profile."
+                )
+                Link("Read Apple Platform Security guidance", destination: URL(string: "https://support.apple.com/guide/security/welcome/web")!)
+                    .font(.headline)
+                ForEach(securityTiers) { tier in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(tier.name).font(.title2.bold()).foregroundStyle(brandNavy)
+                        ForEach(tier.features, id: \.self) { feature in
+                            Label(feature, systemImage: "checkmark.circle")
+                                .font(.subheadline)
+                        }
+                        Text("Proposed future plan · not available · pricing not set")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            .padding()
+        }
+        .navigationTitle("Mobile Security")
     }
 }
 

@@ -3,18 +3,61 @@ import { readFile } from 'node:fs/promises';
 import { cleanupExpiredRateLimits, createRenderServer, getClientIp } from '../render-server.js';
 import { applySchema } from '../src/database.js';
 
-const [mobilePreviewScript, androidAppPreview, iosAppPreview] = await Promise.all([
+const [
+  mobilePreviewScript,
+  androidAppPreview,
+  iosAppPreview,
+  androidAppSource,
+  iosAppSource,
+  androidManifest,
+  androidIcon,
+  iosProject,
+  iosAppIcon,
+  iosBrandLogo,
+] = await Promise.all([
   readFile(new URL('../mobile-application/preview.js', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/preview/index.html', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/preview/index.html', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/app/src/main/java/in/dattaguru/techsolution/MainActivity.kt', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/DattaGuruTechSolutionApp.swift', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/DattaGuruTechSolution.xcodeproj/project.pbxproj', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/Assets.xcassets/AppIcon.appiconset/Contents.json', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/Assets.xcassets/BrandLogo.imageset/Contents.json', import.meta.url), 'utf8'),
 ]);
 assert.match(androidAppPreview, /Interactive Android app preview/);
 assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(androidAppPreview, /data-platform="android"/);
+assert.match(androidAppPreview, /Logo_Symbol_Transparent\.png/);
 assert.match(iosAppPreview, /Interactive iOS app preview/);
 assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(iosAppPreview, /data-platform="ios"/);
+assert.match(iosAppPreview, /Logo_Symbol_Transparent\.png/);
 assert.match(mobilePreviewScript, /Annual Maintenance Contracts/);
 assert.match(mobilePreviewScript, /Request a consultation/);
 assert.match(mobilePreviewScript, /This preview does not use or invent sample testimonials/);
+assert.match(androidAppSource, /getLaunchIntentForPackage\("com\.android\.vending"\)/);
+assert.match(androidAppSource, /profile picture → Play Protect → Scan/);
+assert.match(androidAppSource, /painterResource\(R\.drawable\.logo_symbol\)/);
+assert.match(iosAppSource, /VPN & Device Management/);
+assert.match(iosAppSource, /Read Apple Platform Security guidance/);
+assert.match(iosAppSource, /Image\("BrandLogo"\)/);
+assert.match(mobilePreviewScript, /Google Play Protect/);
+assert.match(mobilePreviewScript, /cannot inspect other installed apps/);
+assert.match(mobilePreviewScript, /Platinum/);
+assert.match(androidManifest, /android:icon="@mipmap\/ic_launcher"/);
+assert.match(androidIcon, /@drawable\/logo_foreground/);
+assert.match(iosProject, /ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon/);
+assert.match(iosAppIcon, /"filename" : "AppIcon\.png"/);
+assert.match(iosBrandLogo, /"filename" : "Logo_Symbol_Transparent\.png"/);
+for (const [platform, source] of [['Android', androidAppSource], ['iOS', iosAppSource]]) {
+  for (const tier of ['Basic', 'Silver', 'Gold', 'Platinum']) {
+    assert.match(source, new RegExp(`name: "${tier}"|SecurityTier\\("${tier}"`), `${platform} should include the proposed ${tier} plan`);
+  }
+}
+assert.match(androidAppSource, /does not inspect installed apps or claim a clean scan result/);
+assert.match(iosAppSource, /cannot inspect other installed apps or run an antivirus scan across the device/);
 
 const schemaQueries = [];
 await applySchema({

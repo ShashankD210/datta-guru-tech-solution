@@ -70,6 +70,13 @@ const faqs = [
   ['How is project cost estimated?', 'Estimates depend on scope, requirements, delivery timelines, and any third-party products or services. Contact us for a tailored proposal.'],
 ];
 
+const securityTiers = [
+  ['Basic', ['On-demand checks of user-selected files', 'Clear scan results and guidance']],
+  ['Silver', ['Batch selection of supported files', 'Local scan history']],
+  ['Gold', ['Scheduled scan reminders', 'Exportable scan reports']],
+  ['Platinum', ['Organization device policies', 'Centralized reporting and priority support']],
+];
+
 const content = document.querySelector('#app-content');
 const title = document.querySelector('#app-title');
 const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -172,6 +179,41 @@ function showMore() {
     content.append(link);
     return;
   }
+  if (morePage === 'Mobile Security') {
+    addText(content, 'h1', 'page-title', 'Mobile Security');
+    const isAndroid = document.documentElement.dataset.platform === 'android';
+    addText(content, 'p', 'section-intro', 'Free, platform-provided security guidance');
+    if (isAndroid) {
+      addPanel(content, 'Free check with Google Play Protect', 'Google Play Protect checks apps when installed and periodically scans Android devices. This app opens Google Play only; it cannot start or read Play Protect scan results.');
+      addPanel(content, 'Run a scan', 'In Google Play, tap your profile picture → Play Protect → Scan. Review any warnings in Play Protect and follow Google’s instructions. Keep Play Protect enabled.');
+      const helpLink = createElement('a', 'primary-action', 'Google Play Protect help ↗');
+      helpLink.href = 'https://support.google.com/googleplay/answer/2812853?hl=en';
+      helpLink.target = '_blank';
+      helpLink.rel = 'noopener noreferrer';
+      content.append(helpLink);
+      addPanel(content, 'Scanning limits', 'Android restricts access to other apps and their private files. This app does not inspect installed apps or claim a clean scan result; Google Play Protect performs the device check.');
+    } else {
+      addPanel(content, 'Free built-in iPhone protection', 'iOS includes system security protections, but third-party apps cannot inspect other installed apps or run an antivirus scan across the device. This app cannot see or report your iPhone’s security status.');
+      addPanel(content, 'Review device settings', 'Install the latest iOS updates in Settings → General → Software Update. Review Settings → General → VPN & Device Management for configuration profiles you do not recognize. On organization-managed devices, ask your administrator before changing a profile.');
+      const helpLink = createElement('a', 'primary-action', 'Apple Platform Security guide ↗');
+      helpLink.href = 'https://support.apple.com/guide/security/welcome/web';
+      helpLink.target = '_blank';
+      helpLink.rel = 'noopener noreferrer';
+      content.append(helpLink);
+    }
+    securityTiers.forEach(([name, features]) => {
+      const card = createElement('article', 'tier-card');
+      addText(card, 'h2', '', name);
+      const list = createElement('ul');
+      features.forEach((feature) => addText(list, 'li', '', feature));
+      card.append(list);
+      addText(card, 'p', 'tier-status', 'Proposed future plan · not available · pricing not set');
+      content.append(card);
+    });
+    addAction(content, '← More', 'Return to the More menu.', 'more-home');
+    return;
+  }
+  addAction(content, 'Mobile Security', 'Open free platform security guidance and review future plan concepts.', 'more-page', 'Mobile Security');
   addAction(content, 'Frequently Asked Questions', 'Answers about projects, service levels, and engagement.', 'more-page', 'FAQs');
   addAction(content, 'Client Reviews', 'Read reviews approved for publication.', 'more-page', 'Client Reviews');
   addAction(content, 'Privacy Notice', 'Review how consultation enquiries are handled.', 'privacy');

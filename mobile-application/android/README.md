@@ -28,6 +28,12 @@ gradle -PapiBaseUrl=https://your-live-site.example :app:assembleDebug
 
 The origin must use HTTPS and serve the website's `/contact.html` page and `/api/reviews` endpoint. `local.properties` is ignored by Git.
 
+## Free device security check
+
+The app links users to Google Play Store and explains how to open **Profile → Play Protect → Scan**. Google Play Protect is a free Google system feature; this app cannot start a scan or read its result, and does not inspect other installed apps. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
+
+The Android adaptive and legacy launcher icons use the website's `Logo_NavyTile.png`; the home screen shows `Logo_Symbol_Transparent.png`.
+
 ## Build
 
 Open this folder in Android Studio and sync the Gradle project, or run:

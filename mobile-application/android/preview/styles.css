@@ -65,15 +65,10 @@ button, a { font: inherit; }
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border: 2px solid #ffc45c;
-  border-radius: 13px;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 800;
+  object-fit: contain;
 }
 
 .brand-kicker {
@@ -142,6 +137,17 @@ button, a { font: inherit; }
 
 .faq-card summary { color: #1d3d5d; font-size: 14px; font-weight: 700; cursor: pointer; }
 .faq-card p { color: #526170; font-size: 13px; line-height: 1.5; }
+
+.tier-card {
+  padding: 15px;
+  border: 1px solid #dfe5eb;
+  border-radius: 17px;
+  background: white;
+}
+
+.tier-card h2 { margin: 0 0 8px; color: #1d3d5d; font-size: 17px; }
+.tier-card ul { margin: 0; padding-left: 19px; color: #455566; font-size: 13px; line-height: 1.6; }
+.tier-status { margin-bottom: 0; color: #586777; font-size: 11px; }
 
 .primary-action {
   display: block;
