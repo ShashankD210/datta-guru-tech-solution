@@ -122,8 +122,23 @@ try {
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
-  assert.match(homepage, /styles\.css\?v=site-splash-effects/);
+  assert.match(homepage, /styles\.css\?v=site-audit-2026-11/);
+  assert.match(homepage, /reviews\.js\?v=honest-review-state/);
   assert.equal((homepage.match(/class="service-summary"/g) || []).length, 10);
+  assert.match(homepage, /name="service" required/);
+  for (const service of [
+    'it-infrastructure-management', 'networking', 'cybersecurity-solutions', 'it-audit-grc',
+    'hardware-maintenance', 'software-installation', 'data-center-maintenance',
+    'cloud-computing', 'remote-support', 'annual-maintenance-contracts',
+  ]) {
+    assert.match(homepage, new RegExp(`<option value="${service}">`));
+  }
+  assert.equal((homepage.match(/<select id="enquiry-service"[\s\S]*?<\/select>/)?.[0].match(/<option /g) || []).length, 13);
+  assert.match(homepage, /Approval does not imply independent verification/);
+  assert.doesNotMatch(homepage, /99\.9%|100%|zero-downtime|guaranteed response times|24 to 48 hours/);
+  const reviewsScript = await (await fetch(`${base}/reviews.js?v=honest-review-state`)).text();
+  assert.doesNotMatch(reviewsScript, /defaultApprovedReviews|Verified Client/);
+  assert.match(reviewsScript, /Client reviews are temporarily unavailable/);
   const servicePages = [
     ['it-infrastructure-management', 'IT Infrastructure Management'],
     ['networking', 'Networking'],
@@ -146,6 +161,7 @@ try {
     const servicePage = await response.text();
     assert.ok(servicePage.includes(`<h1>${serviceTitle}</h1>`), `Missing service heading: ${serviceTitle}`);
     assert.match(servicePage, /class="splash-screen" aria-hidden="true"/);
+    assert.match(servicePage, /styles\.css\?v=site-audit-2026-11/);
     assert.match(servicePage, /<script src="\.\.\/scroll-position\.js"><\/script>/);
     assert.match(servicePage, /<div class="service-explainer">[\s\S]*?<strong>What it is:<\/strong>[\s\S]*?<strong>Why it matters:<\/strong>[\s\S]*?<strong>How it works:<\/strong>[\s\S]*?<\/div>/);
     assert.match(servicePage, /href="\.\.\/index\.html#enquiry"/);
@@ -172,7 +188,7 @@ try {
   assert.match(preproductionPreview, /Request a Consultation/);
   assert.doesNotMatch(preproductionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
 
-  response = await fetch(`${base}/preview/styles.css?v=site-splash-effects`);
+  response = await fetch(`${base}/preview/styles.css?v=site-audit-2026-11`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/css/);
 
@@ -189,6 +205,17 @@ try {
   assert.equal(response.status, 400);
   response = await submit({ ...body, email: 'invalid' });
   assert.equal(response.status, 400);
+  const serviceOptions = [
+    'it-infrastructure-management', 'networking', 'cybersecurity-solutions', 'it-audit-grc',
+    'hardware-maintenance', 'software-installation', 'data-center-maintenance',
+    'cloud-computing', 'remote-support', 'annual-maintenance-contracts',
+  ];
+  for (const [index, service] of serviceOptions.entries()) {
+    response = await submit({ ...body, service }, base, `192.0.2.${index + 10}`);
+    assert.equal(response.status, 201, `Service option should be accepted: ${service}`);
+    assert.equal(inserts.at(-1)[5], service);
+  }
+  inserts.length = 0;
   response = await fetch(`${base}/api/enquiries`, {
     method: 'POST',
     headers: { Origin: base, 'Content-Type': 'text/plain' },

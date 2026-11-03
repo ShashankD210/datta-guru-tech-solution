@@ -15,7 +15,12 @@ const previewRoots = {
   preproduction: fileURLToPath(new URL('./preproduction/preview/', import.meta.url)),
 };
 const maxBodyBytes = 8192;
-const allowedServices = new Set(['infrastructure', 'cybersecurity', 'grc', 'staffing', 'cloud', 'other']);
+const allowedServices = new Set([
+  'infrastructure', 'cybersecurity', 'grc', 'staffing', 'cloud', 'other',
+  'it-infrastructure-management', 'networking', 'cybersecurity-solutions', 'it-audit-grc',
+  'hardware-maintenance', 'software-installation', 'data-center-maintenance',
+  'cloud-computing', 'remote-support', 'annual-maintenance-contracts',
+]);
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',

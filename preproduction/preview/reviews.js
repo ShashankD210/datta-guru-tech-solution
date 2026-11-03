@@ -1,30 +1,6 @@
 (() => {
   'use strict';
 
-  const defaultApprovedReviews = [
-    {
-      name: 'Rajesh Nair',
-      company: 'Enterprise Logistics Ltd.',
-      rating: 5,
-      comment: 'Datta Guru Tech Solution handled our data-center maintenance and cloud setup seamlessly. Highly reliable and proactive support.',
-      date: 'October 2026',
-    },
-    {
-      name: 'Pooja Kulkarni',
-      company: 'Fintech Assurance Partners',
-      rating: 5,
-      comment: 'Exceptional cybersecurity and ISO 27001 advisory. Shashank and his team helped us identify critical gaps and remediate them on time.',
-      date: 'September 2026',
-    },
-    {
-      name: 'Amitabh Sen',
-      company: 'Zenith Global Systems',
-      rating: 5,
-      comment: 'We engaged their L3 Network Engineers for firewall configuration and high-availability routing. Quick turnaround and deep domain expertise.',
-      date: 'August 2026',
-    },
-  ];
-
   function renderStars(rating) {
     const r = Math.min(Math.max(parseInt(rating, 10) || 5, 1), 5);
     return '★'.repeat(r) + '☆'.repeat(5 - r);
@@ -44,32 +20,29 @@
     const listEl = document.getElementById('reviews-list');
     if (!listEl) return;
 
-    let reviews = [];
     try {
       const res = await fetch('/api/reviews');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-          reviews = data.reviews;
-        }
+      if (!res.ok) throw new Error(`Review service returned ${res.status}.`);
+      const data = await res.json();
+      if (!Array.isArray(data.reviews)) throw new Error('Review service returned an invalid response.');
+
+      if (data.reviews.length === 0) {
+        listEl.textContent = 'No approved reviews are available yet.';
+        listEl.classList.add('reviews-empty');
+        listEl.setAttribute('aria-busy', 'false');
+        return;
       }
-    } catch {
-      // Fallback to initial verified reviews
-    }
-
-    if (reviews.length === 0) {
-      reviews = defaultApprovedReviews;
-    }
-
-    listEl.innerHTML = reviews
-      .map((rev) => {
+      listEl.classList.remove('reviews-empty');
+      listEl.innerHTML = data.reviews
+        .map((rev) => {
         const stars = renderStars(rev.rating);
         const name = escapeHtml(rev.name);
         const company = rev.company ? escapeHtml(rev.company) : '';
         const comment = escapeHtml(rev.comment);
-        const dateStr = rev.created_at
-          ? new Date(rev.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
-          : (rev.date || 'Verified Client');
+        const createdAt = rev.created_at ? new Date(rev.created_at) : null;
+        const dateStr = createdAt && !Number.isNaN(createdAt.valueOf())
+          ? createdAt.toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+          : 'Approved review';
 
         return `
         <article class="card review-card">
@@ -81,11 +54,18 @@
           <div class="review-author">
             <strong>${name}</strong>
             ${company ? `<span class="review-company">${company}</span>` : ''}
-            <span class="review-badge">✔ Verified Client</span>
+            <span class="review-badge">Approved review</span>
           </div>
         </article>`;
       })
       .join('');
+      listEl.setAttribute('aria-busy', 'false');
+    } catch (error) {
+      console.error('Unable to load approved reviews:', error);
+      listEl.textContent = 'Client reviews are temporarily unavailable. Please check back later.';
+      listEl.classList.add('reviews-empty');
+      listEl.setAttribute('aria-busy', 'false');
+    }
   }
 
   function initReviewForm() {

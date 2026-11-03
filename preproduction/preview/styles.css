@@ -586,6 +586,14 @@ button:disabled { opacity: .65; cursor: wait; }
   color: #15803d;
   font-weight: 600;
 }
+.reviews-empty {
+  display: block;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: white;
+  color: var(--muted);
+}
 .status-msg {
   margin-top: 0.8rem;
   font-weight: 600;
