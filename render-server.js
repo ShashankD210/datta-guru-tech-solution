@@ -514,8 +514,16 @@ async function serveStatic(request, response, pathname, staticRoot = root) {
   }
 }
 
-export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv] }) {
-  const config = { rateLimitSalt: rateLimitSalt || '', appEnv, previewRoot };
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv], sendGridApiKey = process.env.SENDGRID_API_KEY, newsletterFromEmail = process.env.NEWSLETTER_FROM_EMAIL, newsletterBaseUrl = process.env.NEWSLETTER_BASE_URL, newsletterCronSecret = process.env.NEWSLETTER_CRON_SECRET, newsProvider = getCyberNews } = {}) {
+  const config = {
+    rateLimitSalt: rateLimitSalt || '',
+    appEnv,
+    previewRoot,
+    sendGridApiKey,
+    newsletterFromEmail,
+    newsletterBaseUrl,
+    newsletterCronSecret,
+  };
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
@@ -560,6 +568,44 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
           await handleEnquiry(request, response, pool, config);
         } else {
           respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+        }
+        return;
+      }
+      if (url.pathname === '/api/newsletter/subscribe') {
+        if (request.method === 'POST') {
+          await handleNewsletterSubscribe(request, response, pool, config);
+        } else {
+          respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+        }
+        return;
+      }
+      if (url.pathname === '/api/newsletter/unsubscribe') {
+        if (request.method === 'GET') {
+          await handleNewsletterUnsubscribe(request, response, pool);
+        } else {
+          respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+        }
+        return;
+      }
+      if (url.pathname === '/api/newsletter/digest') {
+        if (request.method === 'POST') {
+          await handleNewsletterDigest(request, response, pool, config, newsProvider);
+        } else {
+          respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
+        }
+        return;
+      }
+      if (url.pathname === '/api/cyber-news') {
+        if (request.method === 'GET') {
+          try {
+            const news = await newsProvider({ forceRefresh: url.searchParams.get('refresh') === '1' });
+            respond(response, 200, news);
+          } catch (error) {
+            console.error('Cyber news failure:', error.code || error.name);
+            respond(response, 503, { error: 'Cybersecurity news feeds are temporarily unavailable.' });
+          }
+        } else {
+          respond(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
         }
         return;
       }

@@ -45,13 +45,13 @@ const [
   readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/Assets.xcassets/BrandLogo.imageset/Contents.json', import.meta.url), 'utf8'),
 ]);
 assert.match(androidAppPreview, /Interactive Android app preview/);
-assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js\?v=cyber-news-2026-11" defer><\/script>/);
 assert.match(androidAppPreview, /data-platform="android"/);
 assert.match(androidAppPreview, /Logo_Symbol_Transparent\.png/);
 assert.match(androidAppPreview, /class="splash-screen"/);
 assert.match(mobilePreviewScript, /splash\.classList\.add\('is-dismissed'\)/);
 assert.match(iosAppPreview, /Interactive iOS app preview/);
-assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js" defer><\/script>/);
+assert.match(iosAppPreview, /<script src="\.\.\/\.\.\/preview\.js\?v=cyber-news-2026-11" defer><\/script>/);
 assert.match(iosAppPreview, /data-platform="ios"/);
 assert.match(iosAppPreview, /Logo_Symbol_Transparent\.png/);
 assert.match(iosAppPreview, /class="splash-screen"/);
@@ -86,6 +86,9 @@ assert.match(iosAppSource, /private struct SplashView: View/);
 assert.match(iosAppSource, /accessibilityReduceMotion/);
 assert.match(mobilePreviewScript, /Annual Maintenance Contracts/);
 assert.match(mobilePreviewScript, /Request a consultation/);
+assert.match(mobilePreviewScript, /Worldwide Cybersecurity News/);
+assert.match(androidAppSource, /Cybersecurity News/);
+assert.match(iosAppSource, /CybersecurityNewsView/);
 assert.match(mobilePreviewScript, /This preview does not use or invent sample testimonials/);
 assert.match(androidAppSource, /getLaunchIntentForPackage\("com\.android\.vending"\)/);
 assert.match(androidAppSource, /profile picture → Play Protect → Scan/);
@@ -114,20 +117,30 @@ await applySchema({
   async query(sql) {
     schemaQueries.push(sql);
     if (sql.includes('to_regclass')) {
-      return { rows: [{ enquiries: 'enquiries', reviews: 'reviews', request_limits: 'request_limits' }] };
+      return {
+        rows: [
+          {
+            enquiries: 'enquiries',
+            reviews: 'reviews',
+            request_limits: 'request_limits',
+            newsletter_subscriptions: 'newsletter_subscriptions',
+            newsletter_delivered_items: 'newsletter_delivered_items',
+          },
+        ],
+      };
     }
     return { rows: [] };
   },
 });
 assert.match(schemaQueries[0], /CREATE TABLE IF NOT EXISTS enquiries/);
-assert.match(schemaQueries[1], /to_regclass\('public\.request_limits'\)/);
+assert.match(schemaQueries[1], /to_regclass\('public\.newsletter_delivered_items'\)/);
 await assert.rejects(
   applySchema({
     async query(sql) {
       return sql.includes('to_regclass') ? { rows: [{ enquiries: 'enquiries' }] } : { rows: [] };
     },
   }),
-  /Database schema verification failed: reviews, request_limits/,
+  /Database schema verification failed: reviews, request_limits, newsletter_subscriptions, newsletter_delivered_items/,
 );
 
 const limits = new Map();
@@ -193,7 +206,16 @@ assert.equal(getAppEnvironment('production'), 'production');
 assert.equal(getAppEnvironment(''), 'development');
 assert.throws(() => getAppEnvironment('test'), /APP_ENV must be development, preproduction, or production/);
 
-const server = createRenderServer({ pool, rateLimitSalt: 'a'.repeat(32), appEnv: 'preproduction' });
+const server = createRenderServer({
+  pool,
+  rateLimitSalt: 'a'.repeat(32),
+  appEnv: 'preproduction',
+  newsProvider: async () => ({
+    articles: [{ title: 'Test security update', url: 'https://example.com/security-update', source: 'Test Source', region: 'Global', publishedAt: '2026-11-04T00:00:00.000Z' }],
+    sources: [{ name: 'Test Source', available: true }],
+    updatedAt: '2026-11-04T00:00:00.000Z',
+  }),
+});
 assert.equal(server.headersTimeout, 10_000);
 assert.equal(server.requestTimeout, 30_000);
 assert.equal(server.keepAliveTimeout, 5_000);
@@ -235,12 +257,12 @@ try {
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
   assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
   assert.match(homepage, /styles\.css\?v=compact-reading-2026-11/);
-  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact', 'privacy']) {
+  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact', 'privacy', 'cybersecurity-news']) {
     response = await fetch(`${base}/${page}.html`);
     assert.equal(response.status, 200, `Missing main website page: ${page}.html`);
     const pageHtml = await response.text();
     assert.match(pageHtml, /<h1(?:\s[^>]*)?>/);
-    for (const navigationPage of ['index.html', 'company.html', 'partners.html', 'services.html', 'mobile-app.html', 'clients.html', 'faq.html', 'contact.html']) {
+    for (const navigationPage of ['index.html', 'company.html', 'partners.html', 'services.html', 'cybersecurity-news.html', 'mobile-app.html', 'clients.html', 'faq.html', 'contact.html']) {
       assert.match(pageHtml, new RegExp(`href="(?:\\.\\./)?${navigationPage.replace('.', '\\.')}"`), `${page}.html navigation should link to ${navigationPage}`);
     }
     response = await fetch(`${base}/mobile-app.html`);
@@ -255,6 +277,12 @@ try {
   response = await fetch(`${base}/services.html`);
   const serviceOverview = await response.text();
   assert.equal((serviceOverview.match(/class="card"><h2>/g) || []).length, 10);
+  response = await fetch(`${base}/cybersecurity-news.html`);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Worldwide security awareness/);
+  response = await fetch(`${base}/api/cyber-news`);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Test security update/);
   response = await fetch(`${base}/contact.html`);
   const contactPage = await response.text();
   assert.match(contactPage, /id="enquiry-form"/);
@@ -327,7 +355,7 @@ try {
   const preproductionPreview = await response.text();
   assert.match(preproductionPreview, /Request a Consultation/);
   assert.doesNotMatch(preproductionPreview, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
-  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact']) {
+  for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact', 'cybersecurity-news']) {
     response = await fetch(`${base}/preview/${page}.html`);
     assert.equal(response.status, 200, `Missing preproduction preview page: ${page}.html`);
     assert.match(await response.text(), /<h1(?:\s[^>]*)?>/);

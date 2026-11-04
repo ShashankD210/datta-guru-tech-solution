@@ -1,7 +1,12 @@
 const feedSources = [
   { name: 'The Hacker News', region: 'Global', url: 'https://feeds.feedburner.com/TheHackersNews', host: 'thehackernews.com' },
   { name: 'SecurityWeek', region: 'Global', url: 'https://www.securityweek.com/feed/', host: 'securityweek.com' },
+  { name: 'CISA Cybersecurity Advisories', region: 'United States', url: 'https://www.cisa.gov/cybersecurity-advisories/all.xml', host: 'cisa.gov' },
   { name: 'UK National Cyber Security Centre', region: 'United Kingdom', url: 'https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml', host: 'ncsc.gov.uk' },
+  { name: 'CERT-EU Security Advisories', region: 'European Union', url: 'https://cert.europa.eu/publications/security-advisories/rss.xml', host: 'cert.europa.eu' },
+  { name: 'JPCERT/CC', region: 'Japan / Asia-Pacific', url: 'https://jpcertcc.github.io/english/feed.xml', host: 'jpcertcc.github.io' },
+  { name: 'Australian Cyber Security Centre', region: 'Australia', url: 'https://www.cyber.gov.au/news-and-updates/rss.xml', host: 'www.cyber.gov.au' },
+  { name: 'BleepingComputer', region: 'Global', url: 'https://www.bleepingcomputer.com/feed/', host: 'www.bleepingcomputer.com' },
 ];
 
 const cacheDurationMs = 10 * 60 * 1000;

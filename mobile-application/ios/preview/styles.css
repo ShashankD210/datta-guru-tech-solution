@@ -167,6 +167,10 @@ button, a { font: inherit; }
 .info-panel h2 { margin: 0 0 7px; color: #1d3d5d; font-size: 15px; }
 .info-panel p { margin: 0; color: #475361; font-size: 13px; line-height: 1.5; }
 .preview-note { color: #606a76; font-size: 12px; line-height: 1.5; }
+.news-list { display: grid; gap: 10px; }
+.news-card { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.86); border: 1px solid rgba(30,58,95,.12); }
+.news-meta { margin: 0 0 5px; color: #64748b; font-size: .76rem; }
+.news-link { color: #1e3a5f; font-weight: 700; text-decoration: none; }
 
 .faq-card {
   padding: 13px;

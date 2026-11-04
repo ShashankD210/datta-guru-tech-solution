@@ -116,6 +116,63 @@ function addPanel(parent, heading, text) {
   parent.append(panel);
 }
 
+function formatNewsDate(value) {
+  if (!value) return 'Date unavailable';
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? 'Date unavailable' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+}
+
+function showCyberNews() {
+  title.textContent = 'Cybersecurity News';
+  addText(content, 'h1', 'page-title', 'Worldwide Cybersecurity News');
+  addText(content, 'p', 'section-intro', 'Current updates from global publishers and national cyber security organisations across North America, Europe, the United Kingdom, Asia-Pacific, and Australia.');
+  const status = addText(content, 'p', 'preview-note', 'Loading trusted feeds…');
+  const list = createElement('div', 'news-list');
+  content.append(list);
+  const refresh = createElement('button', 'primary-action', 'Refresh news');
+  refresh.type = 'button';
+  content.append(refresh);
+  addAction(content, '← More', 'Return to the More menu.', 'more-home');
+
+  async function loadNews(forceRefresh = false) {
+    refresh.disabled = true;
+    status.textContent = 'Loading trusted feeds…';
+    list.replaceChildren();
+    try {
+      let data;
+      let snapshot = false;
+      try {
+        const response = await fetch(`/api/cyber-news${forceRefresh ? '?refresh=1' : ''}`, { headers: { Accept: 'application/json' } });
+        if (!response.ok) throw new Error('News service unavailable');
+        data = await response.json();
+      } catch {
+        const response = await fetch('/public/cyber-news-feed.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error('News snapshot unavailable');
+        data = await response.json();
+        snapshot = true;
+      }
+      data.articles.forEach((article) => {
+        const card = createElement('article', 'news-card');
+        addText(card, 'p', 'news-meta', `${article.source} · ${article.region} · ${formatNewsDate(article.publishedAt)}`);
+        const link = createElement('a', 'news-link', article.title);
+        link.href = article.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        card.append(link);
+        list.append(card);
+      });
+      const sourceCount = data.sources?.filter((source) => source.available).length || 0;
+      status.textContent = `${snapshot ? 'Preview snapshot from ' : 'Updated '}${formatNewsDate(data.updatedAt)} · ${sourceCount} source${sourceCount === 1 ? '' : 's'} available`;
+    } catch {
+      status.textContent = 'Cybersecurity news feeds are temporarily unavailable. Try again later.';
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+  refresh.addEventListener('click', () => loadNews(true));
+  loadNews();
+}
+
 function showHome() {
   title.textContent = 'Datta Guru Tech';
   const logo = createElement('img', 'home-brand');
@@ -218,6 +275,11 @@ function showMore() {
     addAction(content, '← More', 'Return to the More menu.', 'more-home');
     return;
   }
+  if (morePage === 'Cybersecurity News') {
+    showCyberNews();
+    return;
+  }
+  addAction(content, 'Cybersecurity News', 'Read current security updates from around the world.', 'more-page', 'Cybersecurity News');
   addAction(content, 'Mobile Security', 'Open free platform security guidance and review future plan concepts.', 'more-page', 'Mobile Security');
   addAction(content, 'Frequently Asked Questions', 'Answers about projects, service levels, and engagement.', 'more-page', 'FAQs');
   addAction(content, 'Client Reviews', 'Read reviews approved for publication.', 'more-page', 'Client Reviews');

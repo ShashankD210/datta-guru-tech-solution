@@ -1,7 +1,22 @@
-import { cp, mkdir } from 'node:fs/promises';
+import { access, cp, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { getCyberNews } from '../src/cyber-news.js';
 
 const source = fileURLToPath(new URL('../public/', import.meta.url));
+const newsSnapshot = new URL('../public/cyber-news-feed.json', import.meta.url);
+
+try {
+  const data = await getCyberNews({ forceRefresh: true });
+  await writeFile(newsSnapshot, `${JSON.stringify(data, null, 2)}\n`);
+  console.log(`Updated cybersecurity news snapshot with ${data.articles.length} articles.`);
+} catch (error) {
+  try {
+    await access(newsSnapshot);
+    console.warn(`Cybersecurity news snapshot was not refreshed: ${error.message}`);
+  } catch {
+    console.warn(`Cybersecurity news snapshot is unavailable: ${error.message}`);
+  }
+}
 
 for (const environment of ['production', 'preproduction']) {
   const destination = fileURLToPath(new URL(`../${environment}/preview/`, import.meta.url));

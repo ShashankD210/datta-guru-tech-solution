@@ -26,6 +26,10 @@ private enum AppConfig {
     static var reviewsURL: URL? {
         baseURL?.appending(path: "api/reviews")
     }
+
+    static var newsURL: URL? {
+        baseURL?.appending(path: "api/cyber-news")
+    }
 }
 
 private let brandNavy = Color(red: 30.0 / 255.0, green: 58.0 / 255.0, blue: 95.0 / 255.0)
@@ -312,6 +316,11 @@ private struct MoreView: View {
     var body: some View {
         List {
             NavigationLink {
+                CybersecurityNewsView()
+            } label: {
+                Label("Cybersecurity News", systemImage: "newspaper")
+            }
+            NavigationLink {
                 SecurityView()
             } label: {
                 Label("Mobile Security", systemImage: "checkmark.shield")
@@ -384,6 +393,106 @@ private struct FAQView: View {
             }
         }
         .navigationTitle("FAQs")
+    }
+}
+
+private struct NewsArticle: Decodable, Identifiable {
+    let title: String
+    let url: URL
+    let source: String
+    let region: String
+    let publishedAt: String?
+
+    var id: String { url.absoluteString }
+}
+
+private struct NewsSource: Decodable {
+    let available: Bool
+}
+
+private struct NewsResponse: Decodable {
+    let articles: [NewsArticle]
+    let sources: [NewsSource]
+}
+
+@MainActor
+private final class CybersecurityNewsModel: ObservableObject {
+    enum State {
+        case loading
+        case loaded([NewsArticle], Int)
+        case failed(String)
+    }
+
+    @Published private(set) var state: State = .loading
+
+    func load() async {
+        state = .loading
+        do {
+            guard let newsURL = AppConfig.newsURL else {
+                state = .failed("Set DATTA_GURU_BASE_URL to the live website address in the app build settings.")
+                return
+            }
+            var request = URLRequest(url: newsURL)
+            request.timeoutInterval = 15
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200..<300).contains(httpResponse.statusCode) else {
+                state = .failed("Cybersecurity news is temporarily unavailable.")
+                return
+            }
+            let result = try JSONDecoder().decode(NewsResponse.self, from: data)
+            state = .loaded(result.articles, result.sources.filter(\.available).count)
+        } catch is DecodingError {
+            state = .failed("Cybersecurity news could not be read. Please try again later.")
+        } catch {
+            state = .failed("Cybersecurity news is temporarily unavailable. Check your connection and try again.")
+        }
+    }
+}
+
+private struct CybersecurityNewsView: View {
+    @StateObject private var model = CybersecurityNewsModel()
+
+    var body: some View {
+        Group {
+            switch model.state {
+            case .loading:
+                ProgressView("Loading news…")
+            case .failed(let message):
+                EmptyStateView(title: "News unavailable", message: message, buttonTitle: "Try again", action: { Task { await model.load() } })
+            case .loaded(let articles, _) where articles.isEmpty:
+                EmptyStateView(title: "No news available", message: "No articles are available right now. Please try again later.", buttonTitle: "Refresh", action: { Task { await model.load() } })
+            case .loaded(let articles, let sourceCount):
+                List {
+                    Section {
+                        Text("Current updates from global publishers and national cyber security organisations across North America, Europe, the United Kingdom, Asia-Pacific, and Australia.")
+                            .font(.subheadline)
+                    }
+                    Section("\(sourceCount) sources available") {
+                        ForEach(articles) { article in
+                            Link(destination: article.url) {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text("\(article.source) · \(article.region)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text(article.title)
+                                        .font(.headline)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                    Section {
+                        Text("News links open the original publisher. Verify important details with the source and your security team.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("Cybersecurity News")
+        .task { await model.load() }
     }
 }
 

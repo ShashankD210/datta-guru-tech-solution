@@ -127,6 +127,13 @@ private sealed interface ReviewState {
     data class Failed(val message: String) : ReviewState
 }
 
+private data class NewsArticle(val title: String, val url: String, val source: String, val region: String, val publishedAt: String?)
+private sealed interface NewsState {
+    data object Loading : NewsState
+    data class Loaded(val articles: List<NewsArticle>, val sourceCount: Int) : NewsState
+    data class Failed(val message: String) : NewsState
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -333,6 +340,7 @@ private fun ReviewsScreen(padding: PaddingValues) {
 private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: (String?) -> Unit) {
     when (selectedPage) {
         "Mobile Security" -> SecurityScreen(padding, onBack = { onSelect(null) })
+        "Cybersecurity News" -> CyberNewsScreen(padding, onBack = { onSelect(null) })
         "FAQs" -> PageColumn(padding) {
             Text("Frequently Asked Questions", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             faqItems.forEach { (question, answer) -> InfoCard(question, answer) }
@@ -341,10 +349,46 @@ private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: 
         "Client reviews" -> ReviewsScreen(padding)
         else -> PageColumn(padding) {
             Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            ActionCard("Cybersecurity News", "Read current security updates from around the world.") { onSelect("Cybersecurity News") }
             ActionCard("Mobile Security", "Open free platform security guidance and review future plan concepts.") { onSelect("Mobile Security") }
             ActionCard("Frequently Asked Questions", "Answers about projects, service levels, and engagement.") { onSelect("FAQs") }
             ActionCard("Client Reviews", "Read reviews approved for publication.") { onSelect("Client reviews") }
         }
+    }
+}
+
+@Composable
+private fun CyberNewsScreen(padding: PaddingValues, onBack: () -> Unit) {
+    var state by remember { mutableStateOf<NewsState>(NewsState.Loading) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    fun reload() {
+        state = NewsState.Loading
+        scope.launch { state = loadCyberNews() }
+    }
+
+    LaunchedEffect(Unit) { reload() }
+    PageColumn(padding) {
+        Text("Worldwide Cybersecurity News", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Current updates from global publishers and national cyber security organisations across North America, Europe, the United Kingdom, Asia-Pacific, and Australia.")
+        when (val current = state) {
+            NewsState.Loading -> CircularProgressIndicator()
+            is NewsState.Failed -> {
+                Text(current.message)
+                Button(onClick = ::reload) { Text("Try again") }
+            }
+            is NewsState.Loaded -> {
+                Text("${current.sourceCount} source${if (current.sourceCount == 1) "" else "s"} available")
+                current.articles.forEach { article ->
+                    ActionCard("${article.source} · ${article.region}", article.title) {
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(article.url))) } catch (_: ActivityNotFoundException) { }
+                    }
+                }
+            }
+        }
+        Text("News links open the original publisher. Verify important details with the source and your security team.", style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = onBack) { Text("Back to More") }
     }
 }
 
@@ -540,6 +584,34 @@ private suspend fun loadReviews(): ReviewState = withContext(Dispatchers.IO) {
         ReviewState.Failed(error.message ?: "Client reviews are temporarily unavailable.")
     } catch (error: JSONException) {
         ReviewState.Failed("Client reviews could not be read. Please try again later.")
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private suspend fun loadCyberNews(): NewsState = withContext(Dispatchers.IO) {
+    if (BuildConfig.API_BASE_URL.isBlank()) {
+        return@withContext NewsState.Failed("Website URL is not configured for ${BuildConfig.APP_ENV}. Set the HTTPS website origin before loading news.")
+    }
+    val connection = URL("${BuildConfig.API_BASE_URL.trimEnd('/')}/api/cyber-news").openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Accept", "application/json")
+        if (connection.responseCode !in 200..299) throw IOException("Cybersecurity news is temporarily unavailable.")
+        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val articlesJson = json.getJSONArray("articles")
+        val articles = (0 until articlesJson.length()).map { index ->
+            val item = articlesJson.getJSONObject(index)
+            NewsArticle(item.optString("title"), item.optString("url"), item.optString("source"), item.optString("region"), item.optString("publishedAt").ifBlank { null })
+        }
+        val sources = json.optJSONArray("sources")
+        NewsState.Loaded(articles, (0 until (sources?.length() ?: 0)).count { sources?.getJSONObject(it)?.optBoolean("available") == true })
+    } catch (error: IOException) {
+        NewsState.Failed(error.message ?: "Cybersecurity news is temporarily unavailable.")
+    } catch (error: JSONException) {
+        NewsState.Failed("Cybersecurity news could not be read. Please try again later.")
     } finally {
         connection.disconnect()
     }
