@@ -10,6 +10,8 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -76,6 +78,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -133,6 +136,8 @@ private sealed interface NewsState {
     data class Loaded(val articles: List<NewsArticle>, val sourceCount: Int) : NewsState
     data class Failed(val message: String) : NewsState
 }
+
+private data class FileScanResult(val name: String, val sizeBytes: Long, val sha256: String, val warnings: List<String>)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -395,10 +400,45 @@ private fun CyberNewsScreen(padding: PaddingValues, onBack: () -> Unit) {
 @Composable
 private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var playStoreError by remember { mutableStateOf<String?>(null) }
+    var scanResult by remember { mutableStateOf<FileScanResult?>(null) }
+    var scanError by remember { mutableStateOf<String?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scanning = true
+            scanError = null
+            scope.launch {
+                try {
+                    scanResult = scanSelectedFile(context, uri)
+                } catch (error: Exception) {
+                    scanResult = null
+                    scanError = error.message ?: "The selected file could not be scanned."
+                }
+                scanning = false
+            }
+        }
+    }
 
     PageColumn(padding) {
         Text("Mobile Security", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        InfoCard(
+            "Free file safety scanner",
+            "Choose one file from your device. The app calculates a SHA-256 fingerprint and flags file types that commonly require extra care. This is not a device-wide antivirus scan and does not prove a file is safe."
+        )
+        Button(onClick = { filePicker.launch(arrayOf("*/*")) }, enabled = !scanning) {
+            Text(if (scanning) "Scanning…" else "Choose a file to scan")
+        }
+        scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        scanResult?.let { result ->
+            InfoCard("Scan result", "${result.name}\n${result.sizeBytes} bytes\nSHA-256: ${result.sha256}")
+            if (result.warnings.isEmpty()) {
+                InfoCard("No local warning", "The file type did not match the built-in warning rules. This is not a malware verdict; use Google Play Protect and trusted security software for deeper analysis.")
+            } else {
+                result.warnings.forEach { warning -> InfoCard("Review recommended", warning) }
+            }
+        }
         InfoCard(
             "Free check with Google Play Protect",
             "Google Play Protect is Google’s built-in app protection. It checks apps when installed and periodically scans Android devices. This app opens Google Play only; it cannot start or read Play Protect scan results."
@@ -448,12 +488,36 @@ private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tier.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     tier.features.forEach { feature -> Text("• $feature") }
-                    Text("Proposed future plan · not available · pricing not set", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (tier.name == "Basic") "Available now · free" else "Proposed future plan · not available · pricing not set", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         TextButton(onClick = onBack) { Text("Back to More") }
     }
+}
+
+private suspend fun scanSelectedFile(context: android.content.Context, uri: Uri): FileScanResult = withContext(Dispatchers.IO) {
+    val resolver = context.contentResolver
+    val name = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    } ?: uri.lastPathSegment ?: "Selected file"
+    val warnings = mutableListOf<String>()
+    val extension = name.substringAfterLast('.', "").lowercase()
+    if (extension in setOf("apk", "exe", "msi", "bat", "cmd", "scr", "js", "vbs", "ps1", "jar", "dmg", "pkg", "sh", "docm", "xlsm")) {
+        warnings += "This file type can execute code or contain active content. Open it only if you trust the source."
+    }
+    val digest = MessageDigest.getInstance("SHA-256")
+    var size = 0L
+    resolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8192)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+            size += read
+        }
+    } ?: throw IOException("The selected file could not be opened.")
+    FileScanResult(name, size, digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }, warnings)
 }
 
 @Composable

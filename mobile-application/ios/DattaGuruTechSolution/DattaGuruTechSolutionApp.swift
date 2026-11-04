@@ -1,6 +1,9 @@
 import SwiftUI
+import Foundation
 import UIKit
 import WebKit
+import CryptoKit
+import UniformTypeIdentifiers
 
 private enum AppConfig {
     static var environment: String {
@@ -95,6 +98,13 @@ private struct SecurityTier: Identifiable {
     let features: [String]
 
     var id: String { name }
+}
+
+private struct FileScanResult {
+    let name: String
+    let sizeBytes: Int
+    let sha256: String
+    let warnings: [String]
 }
 
 private let securityTiers: [SecurityTier] = [
@@ -346,12 +356,40 @@ private struct MoreView: View {
 }
 
 private struct SecurityView: View {
+    @State private var showingFileImporter = false
+    @State private var scanResult: FileScanResult?
+    @State private var scanError: String?
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Planned malware and file-safety feature")
+                Text("Free file safety scanner")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                InfoPanel(
+                    title: "Choose one file to check",
+                    text: "The scanner calculates a SHA-256 fingerprint and flags file types that commonly require extra care. It does not scan every installed app or prove that a file is safe."
+                )
+                Button("Choose a file to scan") {
+                    showingFileImporter = true
+                }
+                .buttonStyle(.borderedProminent)
+                if let scanError {
+                    Text(scanError).foregroundStyle(.red)
+                }
+                if let scanResult {
+                    InfoPanel(
+                        title: "Scan result",
+                        text: "\(scanResult.name)\n\(scanResult.sizeBytes) bytes\nSHA-256: \(scanResult.sha256)"
+                    )
+                    if scanResult.warnings.isEmpty {
+                        InfoPanel(title: "No local warning", text: "The file type did not match the built-in warning rules. This is not a malware verdict; use Apple security features and trusted security software for deeper analysis.")
+                    } else {
+                        ForEach(scanResult.warnings, id: \.self) { warning in
+                            InfoPanel(title: "Review recommended", text: warning)
+                        }
+                    }
+                }
                 InfoPanel(
                     title: "Free built-in iPhone protection",
                     text: "iOS includes system security protections, but third-party apps cannot inspect other installed apps or run an antivirus scan across the device. This app cannot see or report your iPhone’s security status."
@@ -369,7 +407,7 @@ private struct SecurityView: View {
                             Label(feature, systemImage: "checkmark.circle")
                                 .font(.subheadline)
                         }
-                        Text("Proposed future plan · not available · pricing not set")
+                        Text(tier.name == "Basic" ? "Available now · free" : "Proposed future plan · not available · pricing not set")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -381,7 +419,35 @@ private struct SecurityView: View {
             .padding()
         }
         .navigationTitle("Mobile Security")
+        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                do {
+                    scanResult = try scanSelectedFile(url: url)
+                    scanError = nil
+                } catch {
+                    scanResult = nil
+                    scanError = error.localizedDescription
+                }
+            case .failure(let error):
+                scanError = error.localizedDescription
+            }
+        }
     }
+}
+
+private func scanSelectedFile(url: URL) throws -> FileScanResult {
+    let accessed = url.startAccessingSecurityScopedResource()
+    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+    let data = try Data(contentsOf: url, options: [.mappedIfSafe])
+    let extensionName = url.pathExtension.lowercased()
+    let riskyExtensions = ["apk", "exe", "msi", "bat", "cmd", "scr", "js", "vbs", "ps1", "jar", "dmg", "pkg", "sh", "docm", "xlsm"]
+    let warnings = riskyExtensions.contains(extensionName)
+        ? ["This file type can execute code or contain active content. Open it only if you trust the source."]
+        : []
+    let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    return FileScanResult(name: url.lastPathComponent, sizeBytes: data.count, sha256: digest, warnings: warnings)
 }
 
 private struct FAQView: View {

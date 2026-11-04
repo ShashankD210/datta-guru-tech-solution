@@ -11,7 +11,7 @@ The Android launcher/home screen and iOS app icon/home screen use the website's 
 
 Both apps provide company information, service details, FAQs, approved client reviews, and an in-app consultation form. The form opens the existing website contact page so submissions keep the website's same-origin protections.
 
-The Security section provides free, platform-specific guidance: Android users can open Google Play and run Play Protect themselves; iOS users get Apple security guidance and steps to review device settings. Neither app scans other installed apps or reports a device-wide scan result. Basic, Silver, Gold, and Platinum are proposed future plans only; they are not available and have no prices.
+The Security section provides a free, local file safety scanner that calculates a SHA-256 fingerprint and flags selected executable or active-content file types. Android users can also open Google Play and run Play Protect themselves; iOS users get Apple security guidance and steps to review device settings. Neither app scans other installed apps or reports a device-wide scan result. The Basic scanner is available free; Silver, Gold, and Platinum are proposed future plans only and have no prices.
 
 Both apps open with an animated branded splash screen, enlarged logo, and subtle screen transitions. Motion respects the platform's reduced-motion accessibility setting.
 

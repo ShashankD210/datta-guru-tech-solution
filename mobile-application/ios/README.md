@@ -19,7 +19,9 @@ Copy the `Configuration` settings into a local `Local.xcconfig` file (ignored by
 
 Build a selected environment from Xcode or with `xcodebuild -project DattaGuruTechSolution.xcodeproj -scheme DattaGuruTechSolution -configuration Preproduction -sdk iphonesimulator build`. The production release still requires Apple signing and distribution configuration; never commit signing certificates or passwords.
 
-## Free device security guidance
+## Free file safety scanner and device security guidance
+
+The app can let a user choose one file and calculate its SHA-256 fingerprint, with basic warnings for executable or active-content file types. This local check is not a malware verdict and does not inspect every installed app.
 
 The app provides steps to review iOS updates and configuration profiles and links to Apple's security guide. iOS does not allow this app to inspect other installed apps or report a whole-device malware-scan result. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
 

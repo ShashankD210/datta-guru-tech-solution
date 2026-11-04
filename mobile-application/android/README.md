@@ -34,7 +34,9 @@ gradle :app:assembleProductionRelease
 
 Equivalent Gradle properties can be passed as `-PapiBaseUrlDevelopment=https://...`, `-PapiBaseUrlPreproduction=https://...`, and `-PapiBaseUrlProduction=https://...`. A missing URL leaves the app buildable but the contact/reviews screens explain which environment needs configuration. `local.properties` is ignored by Git. Never commit signing keys or passwords.
 
-## Free device security check
+## Free file safety scanner and device security check
+
+The app can let a user choose one file and calculate its SHA-256 fingerprint, with basic warnings for executable or active-content file types. This local check is not a malware verdict and does not inspect every installed app.
 
 The app links users to Google Play Store and explains how to open **Profile → Play Protect → Scan**. Google Play Protect is a free Google system feature; this app cannot start a scan or read its result, and does not inspect other installed apps. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
 

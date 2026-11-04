@@ -245,6 +245,26 @@ function showMore() {
     addText(content, 'h1', 'page-title', 'Mobile Security');
     const isAndroid = document.documentElement.dataset.platform === 'android';
     addText(content, 'p', 'section-intro', 'Free, platform-provided security guidance');
+    addPanel(content, 'Free file safety scanner', 'Choose one file to calculate its SHA-256 fingerprint and receive basic file-type warnings. This preview does not scan every installed app or prove that a file is safe.');
+    const fileInput = createElement('input', 'file-scanner-input');
+    fileInput.type = 'file';
+    fileInput.accept = '*/*';
+    fileInput.setAttribute('aria-label', 'Choose a file to scan');
+    content.append(fileInput);
+    const scanStatus = addText(content, 'p', 'preview-note', 'No file selected.');
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      scanStatus.textContent = 'Scanning selected file…';
+      try {
+        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        const risky = /\.(apk|exe|msi|bat|cmd|scr|js|vbs|ps1|jar|dmg|pkg|sh|docm|xlsm)$/i.test(file.name);
+        scanStatus.textContent = `${file.name} · ${file.size} bytes · SHA-256 ${hash}${risky ? ' · Review: executable or active-content file type.' : ' · No local warning.'}`;
+      } catch {
+        scanStatus.textContent = 'The selected file could not be scanned in this preview.';
+      }
+    });
     if (isAndroid) {
       addPanel(content, 'Free check with Google Play Protect', 'Google Play Protect checks apps when installed and periodically scans Android devices. This app opens Google Play only; it cannot start or read Play Protect scan results.');
       addPanel(content, 'Run a scan', 'In Google Play, tap your profile picture → Play Protect → Scan. Review any warnings in Play Protect and follow Google’s instructions. Keep Play Protect enabled.');
@@ -269,7 +289,7 @@ function showMore() {
       const list = createElement('ul');
       features.forEach((feature) => addText(list, 'li', '', feature));
       card.append(list);
-      addText(card, 'p', 'tier-status', 'Proposed future plan · not available · pricing not set');
+      addText(card, 'p', 'tier-status', name === 'Basic' ? 'Available now · free' : 'Proposed future plan · not available · pricing not set');
       content.append(card);
     });
     addAction(content, '← More', 'Return to the More menu.', 'more-home');
