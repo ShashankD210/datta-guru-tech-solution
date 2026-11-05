@@ -6,6 +6,8 @@ Associated with **Aletheia Technologies Pvt Ltd** and **Aletheia Infotech Pvt Lt
 
 Environment-specific variable templates and setup notes are available in [`preproduction/`](./preproduction/) and [`production/`](./production/). Keep credentials, databases, and `RATE_LIMIT_SALT` values isolated; store real secrets in the hosting provider, not in the repository. These files document configuration and do not themselves provision hosted resources.
 
+For the complete runtime matrix, environment variables, deployment boundaries, validation commands, and troubleshooting guidance, see the [Environment Details](./deployment/ENVIRONMENT_DETAILS.md) guide.
+
 ---
 
 ## 📖 System Architecture & Technical Specifications
@@ -38,6 +40,8 @@ For an in-depth architectural breakdown, sequence flows, data models, and multi-
 | **Deployment / Cloud** | Render.com Infrastructure as Code ([`render.yaml`](./render.yaml)) |
 | **CI / Smoke Tests** | Native Node.js test runner (`npm test`) |
 
+The supported runtime is Node.js 22 with npm 10 or newer. The required Node version is recorded in [`.nvmrc`](./.nvmrc), and package-manager compatibility is declared in [`package.json`](./package.json).
+
 ---
 
 ## 💻 Local Development
@@ -55,6 +59,13 @@ npm test
 
 ### 3. Start Local Web Service
 Ensure you have a PostgreSQL database accessible, set the required environment variables, and launch:
+```bash
+cp deployment/environments/website/development.env.example .env
+# Edit .env and set DATABASE_URL and a private RATE_LIMIT_SALT.
+node --env-file=.env render-server.js
+```
+
+The equivalent explicit setup is:
 ```bash
 export DATABASE_URL="postgres://user:password@localhost:5432/datta_guru_dev"
 export RATE_LIMIT_SALT="minimum-24-character-secret-salt-here"
@@ -83,6 +94,8 @@ This repository includes a multi-environment blueprint configured in [`render.ya
 For initial provisioning, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository. Once the Blueprint has created the services and databases and GitHub deployment settings are configured, GitHub Actions can deploy preproduction from `staging` and production from `main` (with approval in the GitHub `production` Environment). Deployments remain disabled until their repository enable variables are explicitly set. Use the workflow's manual dispatch options for a service deployment or a standalone database-schema application.
 
 Before enabling the workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./deployment/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./deployment/PREPRODUCTION_RENDER.md).
+
+For a consolidated environment reference, see [deployment/ENVIRONMENT_DETAILS.md](./deployment/ENVIRONMENT_DETAILS.md).
 
 ---
 

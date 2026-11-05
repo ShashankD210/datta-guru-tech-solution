@@ -1,0 +1,53 @@
+{
+  "name": "Datta Guru Tech mobile security",
+  "version": 1,
+  "scope": "local-device-assistance",
+  "tiers": [
+    {
+      "name": "Basic",
+      "status": "available",
+      "features": [
+        "Select one file",
+        "Calculate a SHA-256 fingerprint",
+        "Show local file-type warnings and safety guidance"
+      ],
+      "platforms": ["android", "ios"]
+    },
+    {
+      "name": "Silver",
+      "status": "available",
+      "features": [
+        "Select multiple files in one session",
+        "Display each file result after the batch completes",
+        "Keep up to 20 results in session history"
+      ],
+      "platforms": ["android", "ios"]
+    },
+    {
+      "name": "Gold",
+      "status": "available",
+      "features": [
+        "Create a text scan report from the current batch",
+        "Share the report through the platform share sheet",
+        "Include file names, sizes, SHA-256 values, and local warnings"
+      ],
+      "platforms": ["android", "ios"]
+    },
+    {
+      "name": "Platinum",
+      "status": "organization-setup",
+      "features": [
+        "Show organization readiness guidance",
+        "Open a priority support request using the configured website",
+        "Prepare for future device policy and centralized reporting integration"
+      ],
+      "platforms": ["android", "ios"],
+      "requires": ["approved backend service", "organization agreement", "platform device-management enrollment"]
+    }
+  ],
+  "limitations": [
+    "This feature does not inspect other installed apps.",
+    "This feature does not provide a malware verdict or device-wide antivirus scan.",
+    "Centralized reporting and device policy enforcement are not implemented without an approved backend and device-management service."
+  ]
+}

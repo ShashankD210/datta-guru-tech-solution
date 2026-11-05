@@ -72,9 +72,9 @@ const faqs = [
 
 const securityTiers = [
   ['Basic', ['On-demand checks of user-selected files', 'Clear scan results and guidance']],
-  ['Silver', ['Batch selection of supported files', 'Local scan history']],
-  ['Gold', ['Scheduled scan reminders', 'Exportable scan reports']],
-  ['Platinum', ['Organization device policies', 'Centralized reporting and priority support']],
+  ['Silver', ['Batch selection of supported files', 'Session scan history']],
+  ['Gold', ['Exportable scan reports', 'Shareable evidence for a support request']],
+  ['Platinum', ['Organization readiness checklist', 'Priority support request and deployment guidance']],
 ];
 
 const content = document.querySelector('#app-content');
@@ -289,7 +289,7 @@ function showMore() {
       const list = createElement('ul');
       features.forEach((feature) => addText(list, 'li', '', feature));
       card.append(list);
-      addText(card, 'p', 'tier-status', name === 'Basic' ? 'Available now · free' : 'Proposed future plan · not available · pricing not set');
+      addText(card, 'p', 'tier-status', name === 'Basic' ? 'Available now · free' : name === 'Platinum' ? 'Organization setup · requires agreed service and backend' : 'Available in this app · local only');
       content.append(card);
     });
     addAction(content, '← More', 'Return to the More menu.', 'more-home');
@@ -300,7 +300,7 @@ function showMore() {
     return;
   }
   addAction(content, 'Cybersecurity News', 'Read current security updates from around the world.', 'more-page', 'Cybersecurity News');
-  addAction(content, 'Mobile Security', 'Open free platform security guidance and review future plan concepts.', 'more-page', 'Mobile Security');
+  addAction(content, 'Mobile Security', 'Use local file checks, batch history, report export, and organization support guidance.', 'more-page', 'Mobile Security');
   addAction(content, 'Frequently Asked Questions', 'Answers about projects, service levels, and engagement.', 'more-page', 'FAQs');
   addAction(content, 'Client Reviews', 'Read reviews approved for publication.', 'more-page', 'Client Reviews');
   addAction(content, 'Privacy Notice', 'Review how consultation enquiries are handled.', 'privacy');

@@ -109,9 +109,9 @@ private data class SecurityTier(val name: String, val features: List<String>)
 
 private val securityTiers = listOf(
     SecurityTier("Basic", listOf("On-demand checks of user-selected files", "Clear scan results and guidance")),
-    SecurityTier("Silver", listOf("Batch selection of supported files", "Local scan history")),
-    SecurityTier("Gold", listOf("Scheduled scan reminders", "Exportable scan reports")),
-    SecurityTier("Platinum", listOf("Organization device policies", "Centralized reporting and priority support"))
+    SecurityTier("Silver", listOf("Batch selection of supported files", "Session scan history")),
+    SecurityTier("Gold", listOf("Exportable scan reports", "Shareable evidence for a support request")),
+    SecurityTier("Platinum", listOf("Organization readiness checklist", "Priority support request and deployment guidance"))
 )
 
 private enum class AppTab(val label: String, val marker: String) {
@@ -402,18 +402,26 @@ private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var playStoreError by remember { mutableStateOf<String?>(null) }
-    var scanResult by remember { mutableStateOf<FileScanResult?>(null) }
+    var scanResults by remember { mutableStateOf<List<FileScanResult>>(emptyList()) }
+    var scanHistory by remember { mutableStateOf<List<FileScanResult>>(emptyList()) }
     var scanError by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+    var actionMessage by remember { mutableStateOf<String?>(null) }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
             scanning = true
             scanError = null
+            actionMessage = null
             scope.launch {
                 try {
-                    scanResult = scanSelectedFile(context, uri)
+                    val results = mutableListOf<FileScanResult>()
+                    for (uri in uris) {
+                        results += scanSelectedFile(context, uri)
+                    }
+                    scanResults = results
+                    scanHistory = (results + scanHistory).take(20)
                 } catch (error: Exception) {
-                    scanResult = null
+                    scanResults = emptyList()
                     scanError = error.message ?: "The selected file could not be scanned."
                 }
                 scanning = false
@@ -425,19 +433,46 @@ private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
         Text("Mobile Security", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         InfoCard(
             "Free file safety scanner",
-            "Choose one file from your device. The app calculates a SHA-256 fingerprint and flags file types that commonly require extra care. This is not a device-wide antivirus scan and does not prove a file is safe."
+            "Choose one or more files from your device. The app calculates SHA-256 fingerprints and flags file types that commonly require extra care. This is not a device-wide antivirus scan and does not prove a file is safe."
         )
         Button(onClick = { filePicker.launch(arrayOf("*/*")) }, enabled = !scanning) {
-            Text(if (scanning) "Scanning…" else "Choose a file to scan")
+            Text(if (scanning) "Scanning…" else "Choose a file to scan (or select multiple)")
         }
         scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        scanResult?.let { result ->
-            InfoCard("Scan result", "${result.name}\n${result.sizeBytes} bytes\nSHA-256: ${result.sha256}")
-            if (result.warnings.isEmpty()) {
-                InfoCard("No local warning", "The file type did not match the built-in warning rules. This is not a malware verdict; use Google Play Protect and trusted security software for deeper analysis.")
-            } else {
+        if (scanResults.isNotEmpty()) {
+            InfoCard("Silver batch scan", "${scanResults.size} file${if (scanResults.size == 1) "" else "s"} checked. ${scanHistory.size} result${if (scanHistory.size == 1) "" else "s"} are retained in this session.")
+            scanResults.forEach { result ->
+                InfoCard("${result.name} · ${result.sizeBytes} bytes", "SHA-256: ${result.sha256}")
                 result.warnings.forEach { warning -> InfoCard("Review recommended", warning) }
             }
+            Button(onClick = {
+                val report = scanResults.joinToString("\n\n") { result ->
+                    "${result.name}\nSize: ${result.sizeBytes} bytes\nSHA-256: ${result.sha256}\nWarnings: ${if (result.warnings.isEmpty()) "None detected locally" else result.warnings.joinToString(" | ")}"
+                }
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "Datta Guru Tech file scan report")
+                    putExtra(Intent.EXTRA_TEXT, "Datta Guru Tech file scan report\n\n$report\n\nThis is not a malware verdict.")
+                }
+                context.startActivity(Intent.createChooser(shareIntent, "Share scan report"))
+                actionMessage = "Gold report ready to share."
+            }) { Text("Export Gold scan report") }
+        }
+        actionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        Button(onClick = {
+            val baseUrl = BuildConfig.API_BASE_URL.trimEnd('/')
+            if (baseUrl.isBlank()) {
+                actionMessage = "Configure this environment website URL before requesting priority support."
+            } else {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$baseUrl/contact.html#enquiry")))
+                    actionMessage = "Priority support request opened."
+                } catch (_: ActivityNotFoundException) {
+                    actionMessage = "No browser is available to open the priority support request."
+                }
+            }
+        }) {
+            Text("Platinum organization support")
         }
         InfoCard(
             "Free check with Google Play Protect",
@@ -488,7 +523,15 @@ private fun SecurityScreen(padding: PaddingValues, onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tier.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     tier.features.forEach { feature -> Text("• $feature") }
-                    Text(if (tier.name == "Basic") "Available now · free" else "Proposed future plan · not available · pricing not set", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        when (tier.name) {
+                            "Basic" -> "Available now · free"
+                            "Silver", "Gold" -> "Available in this app · local only"
+                            else -> "Organization setup · requires agreed service and backend"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

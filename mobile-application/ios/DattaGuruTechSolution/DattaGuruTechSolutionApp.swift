@@ -109,9 +109,9 @@ private struct FileScanResult {
 
 private let securityTiers: [SecurityTier] = [
     SecurityTier(name: "Basic", features: ["On-demand checks of user-selected files", "Clear scan results and guidance"]),
-    SecurityTier(name: "Silver", features: ["Batch selection of supported files", "Local scan history"]),
-    SecurityTier(name: "Gold", features: ["Scheduled scan reminders", "Exportable scan reports"]),
-    SecurityTier(name: "Platinum", features: ["Organization device policies", "Centralized reporting and priority support"])
+    SecurityTier(name: "Silver", features: ["Batch selection of supported files", "Session scan history"]),
+    SecurityTier(name: "Gold", features: ["Exportable scan reports", "Shareable evidence for a support request"]),
+    SecurityTier(name: "Platinum", features: ["Organization readiness checklist", "Priority support request and deployment guidance"])
 ]
 
 private struct RootView: View {
@@ -357,8 +357,16 @@ private struct MoreView: View {
 
 private struct SecurityView: View {
     @State private var showingFileImporter = false
-    @State private var scanResult: FileScanResult?
+    @State private var scanResults: [FileScanResult] = []
+    @State private var scanHistory: [FileScanResult] = []
     @State private var scanError: String?
+    @State private var actionMessage: String?
+
+    private var reportText: String {
+        scanResults.map { result in
+            "\(result.name)\nSize: \(result.sizeBytes) bytes\nSHA-256: \(result.sha256)\nWarnings: \(result.warnings.isEmpty ? "None detected locally" : result.warnings.joined(separator: " | "))"
+        }.joined(separator: "\n\n")
+    }
 
     var body: some View {
         ScrollView {
@@ -367,28 +375,38 @@ private struct SecurityView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 InfoPanel(
-                    title: "Choose one file to check",
-                    text: "The scanner calculates a SHA-256 fingerprint and flags file types that commonly require extra care. It does not scan every installed app or prove that a file is safe."
+                    title: "Choose file(s) to check",
+                    text: "Basic checks one file; Silver can check a batch and keep the results in this session. The scanner calculates SHA-256 fingerprints and flags file types that commonly require extra care. It does not scan every installed app or prove that a file is safe."
                 )
-                Button("Choose a file to scan") {
+                Button("Choose file(s) to scan") {
                     showingFileImporter = true
                 }
                 .buttonStyle(.borderedProminent)
                 if let scanError {
                     Text(scanError).foregroundStyle(.red)
                 }
-                if let scanResult {
-                    InfoPanel(
-                        title: "Scan result",
-                        text: "\(scanResult.name)\n\(scanResult.sizeBytes) bytes\nSHA-256: \(scanResult.sha256)"
-                    )
-                    if scanResult.warnings.isEmpty {
-                        InfoPanel(title: "No local warning", text: "The file type did not match the built-in warning rules. This is not a malware verdict; use Apple security features and trusted security software for deeper analysis.")
-                    } else {
-                        ForEach(scanResult.warnings, id: \.self) { warning in
+                if !scanResults.isEmpty {
+                    InfoPanel(title: "Silver batch scan", text: "\(scanResults.count) file\(scanResults.count == 1 ? "" : "s") checked. \(scanHistory.count) result\(scanHistory.count == 1 ? "" : "s") are retained in this session.")
+                    ForEach(scanResults, id: \.name) { result in
+                        InfoPanel(title: "\(result.name) · \(result.sizeBytes) bytes", text: "SHA-256: \(result.sha256)")
+                        ForEach(result.warnings, id: \.self) { warning in
                             InfoPanel(title: "Review recommended", text: warning)
                         }
                     }
+                    ShareLink(item: "Datta Guru Tech file scan report\n\n\(reportText)\n\nThis is not a malware verdict.", subject: Text("Datta Guru Tech file scan report")) {
+                        Label("Export Gold scan report", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.bordered)
+                }
+                if let actionMessage {
+                    Text(actionMessage).foregroundStyle(brandNavy)
+                }
+                if let contactURL = AppConfig.contactURL {
+                    Link("Platinum organization support", destination: contactURL)
+                        .font(.headline)
+                } else {
+                    Text("Configure the environment website URL to request Platinum organization support.")
+                        .foregroundStyle(.secondary)
                 }
                 InfoPanel(
                     title: "Free built-in iPhone protection",
@@ -407,7 +425,7 @@ private struct SecurityView: View {
                             Label(feature, systemImage: "checkmark.circle")
                                 .font(.subheadline)
                         }
-                        Text(tier.name == "Basic" ? "Available now · free" : "Proposed future plan · not available · pricing not set")
+                        Text(tier.name == "Basic" ? "Available now · free" : tier.name == "Silver" || tier.name == "Gold" ? "Available in this app · local only" : "Organization setup · requires agreed service and backend")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
@@ -419,15 +437,17 @@ private struct SecurityView: View {
             .padding()
         }
         .navigationTitle("Mobile Security")
-        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls):
-                guard let url = urls.first else { return }
                 do {
-                    scanResult = try scanSelectedFile(url: url)
+                    let results = try urls.map { try scanSelectedFile(url: $0) }
+                    scanResults = results
+                    scanHistory = Array((results + scanHistory).prefix(20))
                     scanError = nil
+                    actionMessage = nil
                 } catch {
-                    scanResult = nil
+                    scanResults = []
                     scanError = error.localizedDescription
                 }
             case .failure(let error):

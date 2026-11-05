@@ -23,7 +23,7 @@ Build a selected environment from Xcode or with `xcodebuild -project DattaGuruTe
 
 The app can let a user choose one file and calculate its SHA-256 fingerprint, with basic warnings for executable or active-content file types. This local check is not a malware verdict and does not inspect every installed app.
 
-The app provides steps to review iOS updates and configuration profiles and links to Apple's security guide. iOS does not allow this app to inspect other installed apps or report a whole-device malware-scan result. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
+The app provides steps to review iOS updates and configuration profiles and links to Apple's security guide. iOS does not allow this app to inspect other installed apps or report a whole-device malware-scan result. Basic single-file checks, Silver batch checks with session history, and Gold report export are available locally. Platinum provides organization-readiness guidance and a priority-support request link; centralized reporting and device policy enforcement require an agreed backend and device-management service.
 
 The iOS `AppIcon` and in-app `BrandLogo` image sets use the website's `Logo_NavyTile.png` and `Logo_Symbol_Transparent.png`, respectively.
 

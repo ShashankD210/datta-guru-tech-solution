@@ -23,6 +23,7 @@ const [
   iosProject,
   iosAppIcon,
   iosBrandLogo,
+  mobileSecurityFeatures,
 ] = await Promise.all([
   readFile(new URL('../mobile-application/preview.js', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/android/preview/index.html', import.meta.url), 'utf8'),
@@ -43,7 +44,13 @@ const [
   readFile(new URL('../mobile-application/ios/DattaGuruTechSolution.xcodeproj/project.pbxproj', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/Assets.xcassets/AppIcon.appiconset/Contents.json', import.meta.url), 'utf8'),
   readFile(new URL('../mobile-application/ios/DattaGuruTechSolution/Assets.xcassets/BrandLogo.imageset/Contents.json', import.meta.url), 'utf8'),
+  readFile(new URL('../mobile-application/MOBILE_SECURITY_FEATURES.json', import.meta.url), 'utf8'),
 ]);
+const mobileSecurityFeatureContract = JSON.parse(mobileSecurityFeatures);
+assert.deepEqual(mobileSecurityFeatureContract.tiers.map((tier) => tier.name), ['Basic', 'Silver', 'Gold', 'Platinum']);
+assert.ok(mobileSecurityFeatureContract.tiers.every((tier) => tier.platforms.includes('android') && tier.platforms.includes('ios')));
+assert.match(mobileSecurityFeatures, /SHA-256 fingerprint/);
+assert.match(mobileSecurityFeatures, /Centralized reporting and device policy enforcement/);
 assert.match(androidAppPreview, /Interactive Android app preview/);
 assert.match(androidAppPreview, /<script src="\.\.\/\.\.\/preview\.js\?v=cyber-news-2026-11" defer><\/script>/);
 assert.match(androidAppPreview, /data-platform="android"/);
@@ -100,8 +107,14 @@ assert.match(mobilePreviewScript, /Google Play Protect/);
 assert.match(mobilePreviewScript, /cannot inspect other installed apps/);
 assert.match(mobilePreviewScript, /Free file safety scanner/);
 assert.match(androidAppSource, /Choose a file to scan/);
+assert.match(androidAppSource, /OpenMultipleDocuments/);
+assert.match(androidAppSource, /Export Gold scan report/);
+assert.match(androidAppSource, /Platinum organization support/);
 assert.match(androidAppSource, /SHA-256/);
 assert.match(iosAppSource, /fileImporter/);
+assert.match(iosAppSource, /allowsMultipleSelection: true/);
+assert.match(iosAppSource, /ShareLink\(item:/);
+assert.match(iosAppSource, /Platinum organization support/);
 assert.match(iosAppSource, /SHA-256/);
 assert.match(mobilePreviewScript, /Platinum/);
 assert.match(androidManifest, /android:icon="@mipmap\/ic_launcher"/);

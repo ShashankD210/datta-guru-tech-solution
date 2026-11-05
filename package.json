@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22 <23",
+    "npm": ">=10"
+  },
   "scripts": {
     "test": "npm run build:previews && node --check render-server.js && node --check scripts/build-previews.mjs && node --check scripts/apply-schema.mjs && node --check src/database.js && node --check public/enquiry.js && node --check public/reviews.js && node --check mobile-application/preview.js && node tests/render-smoke.mjs",
     "build": "npm test",

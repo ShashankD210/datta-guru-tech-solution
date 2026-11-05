@@ -38,7 +38,7 @@ Equivalent Gradle properties can be passed as `-PapiBaseUrlDevelopment=https://.
 
 The app can let a user choose one file and calculate its SHA-256 fingerprint, with basic warnings for executable or active-content file types. This local check is not a malware verdict and does not inspect every installed app.
 
-The app links users to Google Play Store and explains how to open **Profile → Play Protect → Scan**. Google Play Protect is a free Google system feature; this app cannot start a scan or read its result, and does not inspect other installed apps. The Basic, Silver, Gold, and Platinum cards are explicitly labeled proposed future plans and are not available or priced.
+The app links users to Google Play Store and explains how to open **Profile → Play Protect → Scan**. Google Play Protect is a free Google system feature; this app cannot start a scan or read its result, and does not inspect other installed apps. Basic single-file checks, Silver batch checks with session history, and Gold report export are available locally. Platinum provides organization-readiness guidance and a priority-support request link; centralized reporting and device policy enforcement require an agreed backend and device-management service.
 
 The Android adaptive and legacy launcher icons use the website's `Logo_NavyTile.png`; the home screen shows `Logo_Symbol_Transparent.png`.
 
