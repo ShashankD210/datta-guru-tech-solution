@@ -308,7 +308,7 @@ private fun CompanyScreen(padding: PaddingValues) {
 }
 
 @Composable
-private fun ReviewsScreen(padding: PaddingValues) {
+private fun ReviewsScreen(padding: PaddingValues, onBack: () -> Unit) {
     var state by remember { mutableStateOf<ReviewState>(ReviewState.Loading) }
     val scope = rememberCoroutineScope()
 
@@ -338,6 +338,7 @@ private fun ReviewsScreen(padding: PaddingValues) {
                 }
             }
         }
+        TextButton(onClick = onBack) { Text("Back to More") }
     }
 }
 
@@ -351,13 +352,20 @@ private fun MoreScreen(padding: PaddingValues, selectedPage: String?, onSelect: 
             faqItems.forEach { (question, answer) -> InfoCard(question, answer) }
             TextButton(onClick = { onSelect(null) }) { Text("Back to More") }
         }
-        "Client reviews" -> ReviewsScreen(padding)
+        "Client reviews" -> ReviewsScreen(padding, onBack = { onSelect(null) })
+        "Privacy Notice" -> PageColumn(padding) {
+            Text("Privacy Notice", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            InfoCard("Consultation enquiries", "The consultation form collects the details you provide so the team can respond to your enquiry. Do not include passwords or sensitive system details.")
+            InfoCard("Your information", "Enquiry details are handled as described in the website privacy notice. Consent is requested before submission.")
+            TextButton(onClick = { onSelect(null) }) { Text("Back to More") }
+        }
         else -> PageColumn(padding) {
             Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             ActionCard("Cybersecurity News", "Read current security updates from around the world.") { onSelect("Cybersecurity News") }
-            ActionCard("Mobile Security", "Open free platform security guidance and review future plan concepts.") { onSelect("Mobile Security") }
+            ActionCard("Mobile Security", "Use local file checks, batch history, report export, and organization support guidance.") { onSelect("Mobile Security") }
             ActionCard("Frequently Asked Questions", "Answers about projects, service levels, and engagement.") { onSelect("FAQs") }
             ActionCard("Client Reviews", "Read reviews approved for publication.") { onSelect("Client reviews") }
+            ActionCard("Privacy Notice", "Review how consultation enquiries are handled.") { onSelect("Privacy Notice") }
         }
     }
 }

@@ -81,6 +81,8 @@ const content = document.querySelector('#app-content');
 const title = document.querySelector('#app-title');
 const tabs = [...document.querySelectorAll('[data-tab]')];
 const splash = document.querySelector('.splash-screen');
+const generatedPreview = /\/(?:production|preproduction)\/preview\//.test(window.location.pathname);
+const previewAsset = (name) => generatedPreview ? name : `../../../${name}`;
 let activeTab = 'home';
 let selectedService = null;
 let morePage = null;
@@ -142,11 +144,13 @@ function showCyberNews() {
       let data;
       let snapshot = false;
       try {
+        if (window.location.protocol === 'file:') throw new Error('Use the local snapshot for file previews');
         const response = await fetch(`/api/cyber-news${forceRefresh ? '?refresh=1' : ''}`, { headers: { Accept: 'application/json' } });
         if (!response.ok) throw new Error('News service unavailable');
         data = await response.json();
       } catch {
-        const response = await fetch('/public/cyber-news-feed.json', { cache: 'no-store' });
+        const snapshotPath = generatedPreview ? 'cyber-news-feed.json' : '../../../public/cyber-news-feed.json';
+        const response = await fetch(snapshotPath, { cache: 'no-store' });
         if (!response.ok) throw new Error('News snapshot unavailable');
         data = await response.json();
         snapshot = true;
@@ -176,7 +180,7 @@ function showCyberNews() {
 function showHome() {
   title.textContent = 'Datta Guru Tech';
   const logo = createElement('img', 'home-brand');
-  logo.src = '../../../Logo_Symbol_Transparent.png';
+  logo.src = previewAsset('Logo_Symbol_Transparent.png');
   logo.alt = 'Datta Guru Tech Solution logo';
   content.append(logo);
   addText(content, 'p', 'eyebrow', 'DATTA GURU TECH SOLUTION');
@@ -235,7 +239,7 @@ function showMore() {
     addPanel(content, 'Consultation enquiries', 'The consultation form collects the details you provide so the team can respond to your enquiry. Do not include passwords or sensitive system details.');
     addPanel(content, 'Your information', 'Enquiry details are handled as described in the website privacy notice. Consent is requested before submission.');
     const link = createElement('a', 'primary-action', 'Read full privacy notice ↗');
-    link.href = '../../../public/privacy.html';
+    link.href = generatedPreview ? 'privacy.html' : '../../../public/privacy.html';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     content.append(link);
@@ -245,26 +249,51 @@ function showMore() {
     addText(content, 'h1', 'page-title', 'Mobile Security');
     const isAndroid = document.documentElement.dataset.platform === 'android';
     addText(content, 'p', 'section-intro', 'Free, platform-provided security guidance');
-    addPanel(content, 'Free file safety scanner', 'Choose one file to calculate its SHA-256 fingerprint and receive basic file-type warnings. This preview does not scan every installed app or prove that a file is safe.');
+    addPanel(content, 'Free file safety scanner', 'Choose one or more files to calculate SHA-256 fingerprints and receive basic file-type warnings. Silver keeps the results in this session. This preview does not scan every installed app or prove that a file is safe.');
     const fileInput = createElement('input', 'file-scanner-input');
     fileInput.type = 'file';
+    fileInput.multiple = true;
     fileInput.accept = '*/*';
-    fileInput.setAttribute('aria-label', 'Choose a file to scan');
+    fileInput.setAttribute('aria-label', 'Choose one or more files to scan');
     content.append(fileInput);
     const scanStatus = addText(content, 'p', 'preview-note', 'No file selected.');
+    const exportButton = createElement('button', 'primary-action', 'Export Gold scan report');
+    exportButton.type = 'button';
+    exportButton.disabled = true;
+    content.append(exportButton);
+    let latestReport = '';
     fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      scanStatus.textContent = 'Scanning selected file…';
+      const files = [...(fileInput.files || [])];
+      if (!files.length) return;
+      scanStatus.textContent = `Scanning ${files.length} file${files.length === 1 ? '' : 's'}…`;
       try {
-        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-        const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-        const risky = /\.(apk|exe|msi|bat|cmd|scr|js|vbs|ps1|jar|dmg|pkg|sh|docm|xlsm)$/i.test(file.name);
-        scanStatus.textContent = `${file.name} · ${file.size} bytes · SHA-256 ${hash}${risky ? ' · Review: executable or active-content file type.' : ' · No local warning.'}`;
+        const reports = await Promise.all(files.map(async (file) => {
+          const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+          const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+          const risky = /\.(apk|exe|msi|bat|cmd|scr|js|vbs|ps1|jar|dmg|pkg|sh|docm|xlsm)$/i.test(file.name);
+          return `${file.name} · ${file.size} bytes · SHA-256 ${hash}${risky ? ' · Review: executable or active-content file type.' : ' · No local warning.'}`;
+        }));
+        latestReport = `Datta Guru Tech file scan report\n\n${reports.join('\n')}\n\nThis is not a malware verdict.`;
+        exportButton.disabled = false;
+        scanStatus.textContent = `${files.length} file${files.length === 1 ? '' : 's'} checked.\n${reports.join('\n')}`;
       } catch {
         scanStatus.textContent = 'The selected file could not be scanned in this preview.';
       }
     });
+    exportButton.addEventListener('click', () => {
+      if (!latestReport) return;
+      const blob = new Blob([latestReport], { type: 'text/plain' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'datta-guru-mobile-security-report.txt';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
+    const supportLink = createElement('a', 'primary-action', 'Platinum organization support ↗');
+    supportLink.href = generatedPreview ? 'contact.html#enquiry' : '../../../public/contact.html#enquiry';
+    supportLink.target = '_blank';
+    supportLink.rel = 'noopener noreferrer';
+    content.append(supportLink);
     if (isAndroid) {
       addPanel(content, 'Free check with Google Play Protect', 'Google Play Protect checks apps when installed and periodically scans Android devices. This app opens Google Play only; it cannot start or read Play Protect scan results.');
       addPanel(content, 'Run a scan', 'In Google Play, tap your profile picture → Play Protect → Scan. Review any warnings in Play Protect and follow Google’s instructions. Keep Play Protect enabled.');
@@ -311,7 +340,7 @@ function showContact() {
   addText(content, 'h1', 'page-title', 'Request a Consultation');
   addPanel(content, 'Website form', 'The native app opens the website consultation form so your request uses the site’s existing secure submission flow.');
   const link = createElement('a', 'primary-action', 'Open website contact page ↗');
-  link.href = '../../../public/contact.html#enquiry';
+  link.href = generatedPreview ? 'contact.html#enquiry' : '../../../public/contact.html#enquiry';
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   content.append(link);
