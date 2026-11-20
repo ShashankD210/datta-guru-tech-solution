@@ -13,19 +13,22 @@
       "branch": "working-tree",
       "database": "isolated-local",
       "databaseSsl": false,
-      "websitePath": "/"
+      "websitePath": "/",
+      "generatedPreviewPath": "development/preview/"
     },
     "preproduction": {
       "branch": "staging",
       "database": "isolated-preproduction",
       "databaseSsl": true,
-      "websitePath": "/preview/"
+      "websitePath": "/preview/",
+      "generatedPreviewPath": "preproduction/preview/"
     },
     "production": {
       "branch": "main",
       "database": "isolated-production",
       "databaseSsl": true,
-      "websitePath": "/preview/"
+      "websitePath": "/preview/",
+      "generatedPreviewPath": "production/preview/"
     }
   },
   "sharedPortalPages": [

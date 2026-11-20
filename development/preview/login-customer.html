@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="description" content="Customer portal sign-in for Datta Guru Tech Solution."/>
+  <meta name="theme-color" content="#1e3a5f"/><title>Customer Login | Datta Guru Tech Solution</title>
+  <link href="styles.css?v=compact-reading-2026-11" rel="stylesheet"/><script src="scroll-position.js"></script>
+</head>
+<body>
+  <div class="splash-screen" aria-hidden="true"><img src="Logo_Symbol_Transparent.png" alt=""><span>Datta Guru Tech Solution</span><i></i></div>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="top"><nav aria-label="Main navigation" class="wrap nav">
+    <a class="brand" href="index.html"><img src="Logo_Symbol_Transparent.png" alt=""><span>DATTA GURU TECH SOLUTION<small>Associated with Aletheia Technologies Pvt Ltd &amp; Aletheia Infotech Pvt Ltd</small></span></a>
+    <div class="links"><a href="index.html">Home</a><a href="company.html">Company</a><a href="services.html">Services</a><a href="clients.html">Clients</a><a href="contact.html">Contact</a></div>
+  </nav></header>
+  <main class="wrap service-page" id="main">
+    <p class="service-breadcrumb">Portal access / Customer</p>
+    <section class="service-intro"><div class="tag">Customer portal</div><h1>Customer Login</h1><p>Use this portal for approved customer support requests, service updates, and account coordination.</p></section>
+    <section class="panel portal-login" aria-labelledby="customer-login-title">
+      <h2 id="customer-login-title">Sign in to the customer portal</h2>
+      <p class="note">Portal authentication is being configured. This public page does not send or store credentials yet.</p>
+      <form class="portal-login-form" data-portal-role="customer" novalidate>
+        <div><label for="customer-email">Email</label><input id="customer-email" name="email" type="email" autocomplete="username" required maxlength="254"/></div>
+        <div><label for="customer-password">Password</label><input id="customer-password" name="password" type="password" autocomplete="current-password" required maxlength="200"/></div>
+        <button type="submit" class="btn">Continue</button><p class="status-msg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="small"><a href="login-vendor.html">Vendor login</a> · <a href="login-client.html">Client login</a> · <a href="contact.html">Request portal assistance</a></p>
+    </section>
+  </main>
+  <footer><div class="wrap"><p><strong>Datta Guru Tech Solution</strong></p><p class="small"><a href="privacy.html">Privacy Notice</a> · <a href="contact.html">Contact</a></p></div></footer>
+  <script defer src="portal-login.js"></script>
+</body>
+</html>

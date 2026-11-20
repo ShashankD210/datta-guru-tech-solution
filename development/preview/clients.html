@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="description" content="Read approved customer reviews or submit feedback for moderation."/>
+  <meta name="theme-color" content="#1e3a5f"/><title>Client Reviews | Datta Guru Tech Solution</title>
+  <link href="styles.css?v=compact-reading-2026-11" rel="stylesheet"/><script src="scroll-position.js"></script>
+</head>
+<body>
+  <div class="splash-screen" aria-hidden="true"><img src="Logo_Symbol_Transparent.png" alt=""><span>Datta Guru Tech Solution</span><i></i></div>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="top"><nav aria-label="Main navigation" class="wrap nav">
+    <a class="brand" href="index.html"><img src="Logo_Symbol_Transparent.png" alt=""><span>DATTA GURU TECH SOLUTION<small>Associated with Aletheia Technologies Pvt Ltd &amp; Aletheia Infotech Pvt Ltd</small></span></a>
+    <div class="links"><a href="index.html">Home</a><a href="company.html">Company</a><a href="partners.html">Partners</a>
+      <details class="service-menu"><summary>Services</summary><div class="service-submenu"><a href="services.html">Service Overview</a><a href="services/it-infrastructure-management.html">IT Infrastructure Management</a><a href="services/networking.html">Networking</a><a href="services/cybersecurity-solutions.html">Cybersecurity Solutions</a><a href="services/it-audit-grc.html">IT Audit &amp; GRC</a><a href="services/hardware-maintenance.html">Hardware Maintenance</a><a href="services/software-installation.html">Software Installation &amp; Licensing</a><a href="services/data-center-maintenance.html">Data Center Operations Maintenance</a><a href="services/cloud-computing.html">Cloud Computing</a><a href="services/remote-support.html">Remote Support Assistance</a><a href="services/annual-maintenance-contracts.html">Annual Maintenance Contracts</a></div></details>
+      <a href="cybersecurity-news.html">Cybersecurity News</a><a href="mobile-app.html">Mobile App</a><a href="clients.html" aria-current="page">Clients</a><a href="faq.html">FAQ</a><a href="contact.html">Contact</a></div>
+  </nav></header>
+  <main class="wrap service-page" id="main">
+    <p class="service-breadcrumb">Clients</p><section class="service-intro"><div class="tag">Customer feedback</div><h1>Customer Reviews &amp; Testimonials</h1>
+      <p>Reviews are displayed after moderation and approval. Approval does not imply independent verification of the reviewer or their claims.</p></section>
+    <section aria-labelledby="reviews-title"><h2 id="reviews-title">Approved reviews</h2>
+      <div id="reviews-list" class="cards reviews-cards" aria-live="polite" aria-busy="true"></div>
+    </section>
+    <section class="panel review-form-panel" aria-labelledby="review-form-title">
+      <h2 id="review-form-title">Submit a Review</h2>
+      <p class="small muted">Share feedback based on a genuine engagement. Reviews are moderated before publication.</p>
+      <form id="review-form" novalidate>
+        <div class="form-grid">
+          <div><label for="review-name">Your name *</label><input id="review-name" name="name" autocomplete="name" required maxlength="120"/></div>
+          <div><label for="review-company">Company / Organization (optional)</label><input id="review-company" name="company" autocomplete="organization" maxlength="120"/></div>
+          <div><label for="review-rating">Rating *</label><select id="review-rating" name="rating" required><option value="5">5 - Excellent</option><option value="4">4 - Very good</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Poor</option></select></div>
+        </div>
+        <div style="margin-top:1rem"><label for="review-comment">Your review / feedback *</label><textarea id="review-comment" name="comment" rows="4" required maxlength="2000"></textarea></div>
+        <div class="visually-hidden" aria-hidden="true"><label for="review-website">Leave this empty</label><input id="review-website" name="website" tabindex="-1" autocomplete="off"/></div>
+        <label class="consent"><input type="checkbox" id="review-consent" name="consent" required/> I confirm this is authentic feedback based on my genuine engagement, and I consent to its public display upon approval. *</label>
+        <button type="submit" class="btn" id="submit-review">Submit Review for Approval</button>
+        <p id="review-status" role="status" aria-live="polite" class="status-msg"></p>
+        <p class="note small">See our <a href="privacy.html">Privacy Notice</a> for information about review data.</p>
+      </form>
+    </section>
+  </main>
+  <footer><div class="wrap"><p><strong>Datta Guru Tech Solution</strong></p><p class="small"><a href="privacy.html">Privacy Notice</a> · <a href="contact.html">Contact</a></p></div></footer>
+  <script defer src="reviews.js?v=honest-review-state"></script>
+</body>
+</html>

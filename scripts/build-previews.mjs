@@ -23,7 +23,7 @@ if (skipNewsRefresh) {
   }
 }
 
-for (const environment of ['production', 'preproduction']) {
+for (const environment of ['development', 'preproduction', 'production']) {
   const destination = fileURLToPath(new URL(`../${environment}/preview/`, import.meta.url));
   await mkdir(destination, { recursive: true });
   await cp(source, destination, { recursive: true, force: true });

@@ -8,6 +8,8 @@ Environment-specific variable templates and setup notes are available in [`prepr
 
 For the complete runtime matrix, environment variables, deployment boundaries, validation commands, and troubleshooting guidance, see the [Environment Details](./deployment/ENVIRONMENT_DETAILS.md) guide.
 
+For the complete implementation sequence from local development through mobile builds, hosted deployment, on-premises installation, promotion, rollback, and acceptance, see the [Environment Implementation Guide](./deployment/ENVIRONMENT_IMPLEMENTATION_GUIDE.md).
+
 ---
 
 ## 📖 System Architecture & Technical Specifications

@@ -33,7 +33,7 @@ for (const environment of environments) {
 
 for (const page of contract.sharedPortalPages) {
   const source = await required(`public/${page}`);
-  for (const preview of ['preproduction', 'production']) {
+  for (const preview of environments) {
     const generated = await required(`${preview}/preview/${page}`);
     if (digest(source) !== digest(generated)) throw new Error(`${preview}/preview/${page} is out of sync with public/${page}`);
   }
@@ -43,7 +43,7 @@ const sourceIndex = await required('public/index.html');
 for (const page of contract.sharedPortalPages.filter((item) => item.endsWith('.html'))) {
   if (!sourceIndex.includes(`href="${page}"`)) throw new Error(`public/index.html is missing ${page}`);
 }
-for (const preview of ['preproduction', 'production']) {
+for (const preview of environments) {
   const previewIndex = await required(`${preview}/preview/index.html`);
   if (digest(sourceIndex) !== digest(previewIndex)) throw new Error(`${preview}/preview/index.html is out of sync with public/index.html`);
 }

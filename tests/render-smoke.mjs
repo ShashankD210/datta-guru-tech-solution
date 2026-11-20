@@ -546,3 +546,24 @@ try {
 } finally {
   await new Promise((resolve, reject) => productionPreviewServer.close((error) => error ? reject(error) : resolve()));
 }
+
+const developmentPreviewServer = createRenderServer({
+  pool,
+  rateLimitSalt: 'a'.repeat(32),
+  appEnv: 'development',
+});
+await new Promise((resolve) => developmentPreviewServer.listen(0, '127.0.0.1', resolve));
+const developmentPreviewUrl = `http://127.0.0.1:${developmentPreviewServer.address().port}/preview/`;
+try {
+  const response = await fetch(developmentPreviewUrl);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/html/);
+  assert.match(await response.text(), /Request a Consultation/);
+  for (const role of ['vendor', 'client', 'customer']) {
+    const pageResponse = await fetch(`${developmentPreviewUrl}login-${role}.html`);
+    assert.equal(pageResponse.status, 200, `Missing development ${role} login page`);
+  }
+  console.log('PASS: Development preview is served from its environment folder');
+} finally {
+  await new Promise((resolve, reject) => developmentPreviewServer.close((error) => error ? reject(error) : resolve()));
+}

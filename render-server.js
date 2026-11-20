@@ -13,6 +13,7 @@ import pg from 'pg';
 const { Pool } = pg;
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const previewRoots = {
+  development: fileURLToPath(new URL('./development/preview/', import.meta.url)),
   production: fileURLToPath(new URL('./production/preview/', import.meta.url)),
   preproduction: fileURLToPath(new URL('./preproduction/preview/', import.meta.url)),
 };
