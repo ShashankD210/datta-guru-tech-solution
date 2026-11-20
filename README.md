@@ -26,6 +26,7 @@ For an in-depth architectural breakdown, sequence flows, data models, and multi-
 - **Mobile Applications**: Separate native Android and iOS app projects. The Mobile App page will publish signed install/store links after platform release builds are ready; no APK, IPA, or store listing is available yet.
 - **Secure Consultation Inquiries (`/api/enquiries`)**: Input validation, bot honeypots, SHA-256 rate limiting, and automated reference generation (`DG-XXXXXXXX`).
 - **Moderated Customer Reviews (`/api/reviews`)**: Client submission pipeline where reviews require administrative approval before being published.
+- **Role-specific Portal Entry Points**: Separate vendor, client, and customer login pages are available in every website environment. The authentication service must be connected before real credentials are entered.
 - **Multi-Environment Infrastructure**: Isolated **Development**, **Pre-production (Staging)**, and **Production** environments, deployable through Render or the on-premises SSH installer.
 
 ---

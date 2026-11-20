@@ -8,8 +8,9 @@
     "npm": ">=10"
   },
   "scripts": {
-    "test": "npm run env:check && npm run installer:check && npm run build:previews && node --check render-server.js && node --check scripts/build-previews.mjs && node --check scripts/apply-schema.mjs && node --check scripts/validate-environments.mjs && node --check src/database.js && node --check src/database-ssl.js && node --check public/enquiry.js && node --check public/reviews.js && node --check mobile-application/preview.js && node tests/render-smoke.mjs",
+    "test": "npm run env:check && npm run env:integration:check && npm run installer:check && npm run build:previews && node --check render-server.js && node --check scripts/build-previews.mjs && node --check scripts/apply-schema.mjs && node --check scripts/validate-environments.mjs && node --check scripts/verify-environment-integration.mjs && node --check src/database.js && node --check src/database-ssl.js && node --check public/enquiry.js && node --check public/reviews.js && node --check public/portal-login.js && node --check mobile-application/preview.js && node tests/render-smoke.mjs",
     "env:check": "node scripts/validate-environments.mjs",
+    "env:integration:check": "node scripts/verify-environment-integration.mjs",
     "installer:check": "bash -n deployment/on-premises/install.sh",
     "build": "npm test",
     "build:previews": "node scripts/build-previews.mjs",

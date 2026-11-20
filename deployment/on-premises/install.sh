@@ -58,6 +58,12 @@ case "${ID:-}" in ubuntu|debian) ;; *) echo "Unsupported OS: ${ID:-unknown}; Deb
 
 command -v systemctl >/dev/null || { echo 'systemd is required.' >&2; exit 1; }
 command -v curl >/dev/null || { echo 'curl is required.' >&2; exit 1; }
+if command -v sudo >/dev/null 2>&1; then
+  postgres_command=(sudo -u postgres)
+else
+  command -v runuser >/dev/null || { echo 'sudo or runuser is required for PostgreSQL administration.' >&2; exit 1; }
+  postgres_command=(runuser -u postgres --)
+fi
 free -m | awk 'NR == 2 && $2 < 1024 { print "At least 1 GiB RAM is recommended." > "/dev/stderr"; exit 1 }'
 df -Pk / | awk 'NR == 2 && $4 < 5242880 { print "At least 5 GiB free disk space is required." > "/dev/stderr"; exit 1 }'
 curl --fail --silent --head --max-time 15 https://deb.nodesource.com/ >/dev/null
@@ -103,7 +109,7 @@ db_name="datta_guru_${APP_ENV}"
 db_user="datta_guru_${APP_ENV}"
 db_password="$(openssl rand -hex 32)"
 rate_limit_salt="$(openssl rand -hex 32)"
-sudo -u postgres psql --set ON_ERROR_STOP=1 <<SQL
+"${postgres_command[@]}" psql --set ON_ERROR_STOP=1 <<SQL
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${db_user}') THEN
@@ -114,7 +120,7 @@ BEGIN
 END
 \$\$;
 SQL
-if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -q 1; then sudo -u postgres createdb --owner="$db_user" "$db_name"; fi
+if ! "${postgres_command[@]}" psql -tAc "SELECT 1 FROM pg_database WHERE datname = '${db_name}'" | grep -q 1; then "${postgres_command[@]}" createdb --owner="$db_user" "$db_name"; fi
 
 install -d -m 0755 -o root -g root /etc/datta-guru
 database_ssl=false
@@ -128,7 +134,7 @@ if [[ "$APP_ENV" != development ]]; then
     chmod 0600 /etc/datta-guru/postgres-ca.key
     chmod 0644 "$database_ca"
   fi
-  sudo -u postgres psql --set ON_ERROR_STOP=1 <<SQL
+  "${postgres_command[@]}" psql --set ON_ERROR_STOP=1 <<SQL
 ALTER SYSTEM SET ssl = 'on';
 ALTER SYSTEM SET ssl_cert_file = '${database_ca}';
 ALTER SYSTEM SET ssl_key_file = '/etc/datta-guru/postgres-ca.key';

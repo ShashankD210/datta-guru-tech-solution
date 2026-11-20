@@ -1,6 +1,13 @@
 {
   "articles": [
     {
+      "title": "New Unpatched Windows 0-Day FastUnlock Lets Someone Holding a Locked PC Run Programs on It",
+      "url": "https://thehackernews.com/2026/11/new-unpatched-windows-0-day-fastunlock.html",
+      "source": "The Hacker News",
+      "region": "Global",
+      "publishedAt": "2026-11-20T05:30:01.000Z"
+    },
+    {
       "title": "VMware patches vCenter zero-day exploited in attacks since September",
       "url": "https://www.bleepingcomputer.com/news/security/vmware-patches-vcenter-zero-day-exploited-in-attacks-since-september/",
       "source": "BleepingComputer",
@@ -412,13 +419,6 @@
       "source": "CISA Cybersecurity Advisories",
       "region": "United States",
       "publishedAt": "2026-11-17T12:00:00.000Z"
-    },
-    {
-      "title": "Siemens Mendix Studio Pro",
-      "url": "https://www.cisa.gov/news-events/ics-advisories/icsa-26-321-05",
-      "source": "CISA Cybersecurity Advisories",
-      "region": "United States",
-      "publishedAt": "2026-11-17T12:00:00.000Z"
     }
   ],
   "sources": [
@@ -455,5 +455,5 @@
       "available": true
     }
   ],
-  "updatedAt": "2026-11-20T04:31:54.011Z"
+  "updatedAt": "2026-11-20T05:55:32.525Z"
 }

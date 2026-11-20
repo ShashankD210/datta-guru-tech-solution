@@ -439,6 +439,9 @@ tr:hover td { background: #f0f9ff; }
 
 /* Forms */
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.portal-login { width: min(560px, 100%); margin: 1.5rem auto 3rem; }
+.portal-login-form { display: grid; gap: 1rem; margin-top: 1rem; }
+.portal-login-form .btn { justify-self: start; }
 label { display: block; font-weight: 700; margin-bottom: .35rem; }
 input, select {
   width: 100%;

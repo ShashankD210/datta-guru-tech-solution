@@ -1,0 +1,37 @@
+{
+  "runtime": {
+    "node": ">=22 <23",
+    "npm": ">=10"
+  },
+  "promotion": {
+    "development": "staging",
+    "staging": "main",
+    "main": "production"
+  },
+  "environments": {
+    "development": {
+      "branch": "working-tree",
+      "database": "isolated-local",
+      "databaseSsl": false,
+      "websitePath": "/"
+    },
+    "preproduction": {
+      "branch": "staging",
+      "database": "isolated-preproduction",
+      "databaseSsl": true,
+      "websitePath": "/preview/"
+    },
+    "production": {
+      "branch": "main",
+      "database": "isolated-production",
+      "databaseSsl": true,
+      "websitePath": "/preview/"
+    }
+  },
+  "sharedPortalPages": [
+    "login-vendor.html",
+    "login-client.html",
+    "login-customer.html",
+    "portal-login.js"
+  ]
+}

@@ -283,6 +283,16 @@ try {
   assert.doesNotMatch(homepage, /Project Cost Estimator|id="calculator"|calculator\.js/);
   assert.doesNotMatch(homepage, /<section[^>]*id="staffing"|<h2[^>]*>Technical Staffing<\/h2>/);
   assert.doesNotMatch(homepage, /<h2[^>]*>Indicative FY 2026–27 Pricing<\/h2>/);
+  for (const role of ['vendor', 'client', 'customer']) {
+    response = await fetch(`${base}/login-${role}.html`);
+    assert.equal(response.status, 200, `Missing ${role} login page`);
+    const loginPage = await response.text();
+    assert.match(loginPage, new RegExp(`<title>${role[0].toUpperCase()}${role.slice(1)} Login`));
+    assert.match(loginPage, new RegExp(`data-portal-role="${role}"`));
+    assert.match(loginPage, /portal-login\.js/);
+    response = await fetch(`${base}/preview/login-${role}.html`);
+    assert.equal(response.status, 200, `Missing ${role} preproduction login page`);
+  }
   assert.doesNotMatch(homepage, />Pricing<\/a>|Rate Card PDF|Catalog%20%26%20Rate%20Card\.pdf/);
   assert.match(homepage, /styles\.css\?v=compact-reading-2026-11/);
   for (const page of ['company', 'partners', 'services', 'mobile-app', 'clients', 'faq', 'contact', 'privacy', 'cybersecurity-news']) {

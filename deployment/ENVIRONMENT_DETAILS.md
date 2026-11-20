@@ -1,6 +1,6 @@
 # Environment details
 
-This document is the operational reference for the website and its mobile-app environment configuration. Keep development, preproduction, and production isolated at all times. Never use production credentials or production data in development or preproduction.
+This document is the operational reference for the website and its mobile-app environment configuration. Keep development, preproduction, and production isolated at all times. Never use production credentials or production data in development or preproduction. The cross-environment naming and promotion contract is maintained in [`ENVIRONMENT_INTEGRATION.md`](./ENVIRONMENT_INTEGRATION.md) and checked by `npm run env:integration:check`.
 
 ## Environment matrix
 
@@ -23,6 +23,8 @@ The same environment names are used consistently across the website, Android app
 | Production | `production` | `production` | `in.dattaguru.techsolution` | `Release` / `Production.xcconfig` | `in.dattaguru.techsolution` |
 
 Each mobile environment must point to the matching website origin. Do not use a production URL in a development or preproduction build.
+
+Each website environment serves separate role-specific login entry points: `login-vendor.html`, `login-client.html`, and `login-customer.html`. These are currently secure UI shells only; no credentials are transmitted or stored until an approved authentication provider and backend session design are configured.
 
 ## Runtime requirements
 
