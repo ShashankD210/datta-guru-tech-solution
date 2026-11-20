@@ -17,7 +17,7 @@ graph TD
     Client["Client Web Browser / Native Mobile App"]
 
     subgraph "Edge & Network Layer"
-        DNS["DNS & TLS Termination (Render Edge / Cloudflare)"]
+        DNS["DNS & TLS Termination (Render Edge / On-premises Reverse Proxy)"]
         SecHeaders["Security Headers & CSP Enforcement"]
     end
 
@@ -66,7 +66,7 @@ graph TD
 
 ## 3. Dual-Environment Topology (Production vs. Pre-production)
 
-The platform enforces strict physical and logical separation between **Production** and **Pre-production (Staging)** environments. Each environment operates its own independent web service and dedicated PostgreSQL database instance to prevent test data contamination.
+The platform enforces strict physical and logical separation between **Development**, **Pre-production (Staging)**, and **Production** environments. Render deployments use independent web services and databases. On-premises deployments use separate application directories, environment files, systemd services, and PostgreSQL databases on the selected server.
 
 ```mermaid
 graph LR
@@ -144,7 +144,7 @@ graph LR
 - **`GET /api/info`**:
   - Dynamically imports `src/info.js` and outputs service version and metadata.
 - **`GET /healthz`**:
-  - Health check endpoint queried by Render every 15–30 seconds. Executes `SELECT 1` against PostgreSQL. Returns `200 OK` or `503 Service Unavailable`.
+  - Health check endpoint queried by Render every 15–30 seconds or by the on-premises installer after systemd starts the service. Executes `SELECT 1` against PostgreSQL. Returns `200 OK` or `503 Service Unavailable`.
 
 ---
 
@@ -277,6 +277,15 @@ npm start
    - `datta-guru-tech-production` connected to `datta_guru_production` database.
    - `datta-guru-tech-preproduction` connected to `datta_guru_preproduction` database.
 5. On deployment, `npm ci && npm run build` executes all automated smoke tests before promoting the new container to live traffic.
+
+### 8.3 On-Premises Deployment Procedure
+
+1. Confirm the target is Debian or Ubuntu, has outbound HTTPS access, SSH key access, passwordless `sudo`, and a planned DNS/reverse-proxy/TLS configuration.
+2. From the repository root, run [`deployment/on-premises/install.sh`](../deployment/on-premises/install.sh).
+3. Enter the remote server IP or hostname, SSH settings, selected environment, repository branch, and application port when prompted.
+4. The installer provisions Node.js 22, PostgreSQL 16, dependencies, an environment-specific database and secrets, and a systemd service.
+5. Repeat the installer for other environments when required. Each environment is isolated under `/opt/datta-guru-tech-solution-<environment>`.
+6. Verify `/healthz`, `/contact.html`, `/api/reviews`, PostgreSQL TLS, firewall rules, backups, logs, and the external HTTPS origin before accepting traffic.
 
 ---
 

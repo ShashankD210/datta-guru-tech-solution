@@ -6,6 +6,7 @@ import { isIP } from 'node:net';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { applySchema } from './src/database.js';
+import { getDatabaseSslConfig } from './src/database-ssl.js';
 import { getCyberNews } from './src/cyber-news.js';
 import pg from 'pg';
 
@@ -652,7 +653,7 @@ async function start() {
   }
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'true',
+    ssl: getDatabaseSslConfig(),
     max: 10,
   });
   await applySchema(pool);

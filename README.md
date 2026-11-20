@@ -26,7 +26,7 @@ For an in-depth architectural breakdown, sequence flows, data models, and multi-
 - **Mobile Applications**: Separate native Android and iOS app projects. The Mobile App page will publish signed install/store links after platform release builds are ready; no APK, IPA, or store listing is available yet.
 - **Secure Consultation Inquiries (`/api/enquiries`)**: Input validation, bot honeypots, SHA-256 rate limiting, and automated reference generation (`DG-XXXXXXXX`).
 - **Moderated Customer Reviews (`/api/reviews`)**: Client submission pipeline where reviews require administrative approval before being published.
-- **Dual-Environment Infrastructure**: Isolated **Production** and **Pre-production (Staging)** environments defined in [`render.yaml`](./render.yaml).
+- **Multi-Environment Infrastructure**: Isolated **Development**, **Pre-production (Staging)**, and **Production** environments, deployable through Render or the on-premises SSH installer.
 
 ---
 
@@ -37,7 +37,7 @@ For an in-depth architectural breakdown, sequence flows, data models, and multi-
 | **Frontend** | Semantic HTML5, Modern CSS3 (Grid, Flexbox, Custom Properties), Vanilla JS (ES6+) |
 | **Backend** | Node.js 22 LTS (Native `http`, `crypto`, `url`, `pg` client) |
 | **Database** | PostgreSQL 16 (Tables: `enquiries`, `reviews`, `request_limits`) |
-| **Deployment / Cloud** | Render.com Infrastructure as Code ([`render.yaml`](./render.yaml)) |
+| **Deployment** | Render.com Blueprint ([`render.yaml`](./render.yaml)) or Debian/Ubuntu on-premises installation ([`deployment/on-premises/`](./deployment/on-premises/)) |
 | **CI / Smoke Tests** | Native Node.js test runner (`npm test`) |
 
 The supported runtime is Node.js 22 with npm 10 or newer. The required Node version is recorded in [`.nvmrc`](./.nvmrc), and package-manager compatibility is declared in [`package.json`](./package.json).
@@ -93,9 +93,20 @@ This repository includes a multi-environment blueprint configured in [`render.ya
 
 For initial provisioning, log in to [Render](https://render.com), click **New +** → **Blueprint**, and connect this repository. Once the Blueprint has created the services and databases and GitHub deployment settings are configured, GitHub Actions can deploy preproduction from `staging` and production from `main` (with approval in the GitHub `production` Environment). Deployments remain disabled until their repository enable variables are explicitly set. Use the workflow's manual dispatch options for a service deployment or a standalone database-schema application.
 
-Before enabling the workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./deployment/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./deployment/PREPRODUCTION_RENDER.md).
+Before enabling the Render workflow, configure its environment-scoped secrets and approval gate as described in the [deployment workflow guide](./deployment/DEPLOYMENT_WORKFLOW.md). For environment-specific variables and preproduction deployment checks, see the [production setup notes](./production/README.md), [preproduction setup notes](./preproduction/README.md), and [Render preproduction guide](./deployment/PREPRODUCTION_RENDER.md). For on-premises installation, use the separate [SSH installer](./deployment/on-premises/README.md).
 
 For a consolidated environment reference, see [deployment/ENVIRONMENT_DETAILS.md](./deployment/ENVIRONMENT_DETAILS.md).
+
+## 🖥️ On-Premises Deployment
+
+The website can also be installed on a Debian or Ubuntu server. The installer asks for the remote server IP or hostname, SSH account, environment, Git branch, and application port, then installs Node.js 22, PostgreSQL 16, dependencies, secrets, and a systemd service. Run it from the repository root:
+
+```bash
+chmod +x deployment/on-premises/install.sh
+deployment/on-premises/install.sh
+```
+
+See the [on-premises installation guide](./deployment/on-premises/README.md). Render and on-premises deployments use the same environment names and application validation rules, but their infrastructure, credentials, backups, TLS termination, and operational ownership remain separate.
 
 ---
 

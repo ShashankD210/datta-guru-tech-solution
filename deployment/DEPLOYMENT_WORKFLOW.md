@@ -1,5 +1,7 @@
 # GitHub Actions and Render deployment workflow
 
+This document covers the hosted Render path only. On-premises deployments are operator-initiated through [`on-premises/install.sh`](./on-premises/install.sh); they do not use Render deploy hooks or this GitHub Actions workflow.
+
 The [`Deploy Render environments`](../.github/workflows/deploy.yml) workflow provides three operations:
 
 1. **Preproduction:** when enabled, pushes to `staging` run CI, request a Render deployment, and poll `/healthz`.

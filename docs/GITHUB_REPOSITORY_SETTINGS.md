@@ -4,6 +4,8 @@
 **Deployment branches:** `main` → Render production; `staging` → Render preproduction
 **Last reviewed:** 2 November 2026
 
+On-premises installation is operator-initiated from a checked-out repository using [`deployment/on-premises/install.sh`](../deployment/on-premises/install.sh). It is not triggered by GitHub Actions and requires separate SSH access, server approval, backups, and operational change control.
+
 This guide covers GitHub repository controls that complement the Render environment checklist in [`SECURITY_ARCHITECTURE.md`](./SECURITY_ARCHITECTURE.md). GitHub controls do not replace Render access controls, database protection, backups, or incident procedures.
 
 ## Current status observed

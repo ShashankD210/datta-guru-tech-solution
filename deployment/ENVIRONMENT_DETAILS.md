@@ -7,10 +7,10 @@ This document is the operational reference for the website and its mobile-app en
 | Environment | Website branch | Website service | Database | TLS | Purpose |
 |---|---|---|---|---|---|
 | Development | Local working tree | Local Node service | Local PostgreSQL with synthetic data | `DATABASE_SSL=false` allowed | Development and debugging |
-| Preproduction | `staging` | `datta-guru-tech-preproduction` on Render | `datta-guru-tech-preproduction-db` | Required | Release verification with synthetic data |
-| Production | `main` | `datta-guru-tech-production` on Render | `datta-guru-tech-production-db` | Required | Public service |
+| Preproduction | `staging` | Render service or `datta-guru-tech-solution-preproduction` on-premises | Dedicated Render or on-premises PostgreSQL 16 database | Required | Release verification with synthetic data |
+| Production | `main` | Render service or `datta-guru-tech-solution-production` on-premises | Dedicated Render or on-premises PostgreSQL 16 database | Required | Public service |
 
-The Render service and database definitions are maintained in [`render.yaml`](../render.yaml). The mobile-app flavors and iOS configurations are described in [`ENVIRONMENTS.md`](./ENVIRONMENTS.md).
+The Render service and database definitions are maintained in [`render.yaml`](../render.yaml). The on-premises workflow is documented in [`on-premises/README.md`](./on-premises/README.md). The mobile-app flavors and iOS configurations are described in [`ENVIRONMENTS.md`](./ENVIRONMENTS.md).
 
 ## Complete environment configuration
 
@@ -28,7 +28,7 @@ Each mobile environment must point to the matching website origin. Do not use a 
 
 - Node.js 22 LTS.
 - npm 10 or newer.
-- PostgreSQL 16 for hosted databases.
+- PostgreSQL 16 for hosted or on-premises databases.
 - A private `RATE_LIMIT_SALT` containing at least 24 characters.
 - An accessible PostgreSQL connection for any running website service.
 
@@ -44,8 +44,9 @@ npm ci
 |---|---|---|---|
 | `APP_ENV` | `development` | `preproduction` or `production` | Controls environment-specific behavior and validation |
 | `PORT` | Optional, defaults to `10000` | Provided by the hosting platform | The service listens on all interfaces when started normally |
-| `DATABASE_URL` | Local PostgreSQL URL | Render database connection string | Keep credentials out of Git |
-| `DATABASE_SSL` | `false` or `true` | Must be `true` | Hosted database connections require TLS |
+| `DATABASE_URL` | Local PostgreSQL URL | Render connection string or on-premises PostgreSQL URL | Keep credentials out of Git; the on-premises installer generates this value remotely |
+| `DATABASE_SSL` | `false` or `true` | Must be `true` for preproduction/production | Hosted and on-premises preproduction/production connections require TLS |
+| `DATABASE_SSL_CA` | Optional | Optional path to the on-premises PostgreSQL CA | The on-premises installer generates this for preproduction/production; do not commit it |
 | `RATE_LIMIT_SALT` | Private random value | Unique private random value per environment | Never reuse between environments or commit it |
 
 Templates are available at:
@@ -130,6 +131,7 @@ The smoke tests use an in-memory test database adapter. A successful smoke test 
 - Production deploys from `main` and preproduction deploys from `staging`.
 - Render Blueprint deployment is disabled by default with `autoDeploy: false`.
 - GitHub Actions deployment requires the environment-scoped variables, deploy hooks, and approval settings described in [`DEPLOYMENT_WORKFLOW.md`](./DEPLOYMENT_WORKFLOW.md).
+- On-premises deployment uses [`on-premises/install.sh`](./on-premises/install.sh), prompts for a remote IP/hostname, and creates one isolated systemd service and application directory per environment.
 - Apply database schema changes only to the intended environment. Use [`render-schema.sql`](../render-schema.sql) through the documented schema workflow.
 - Confirm `/healthz`, `/contact.html`, and `/api/reviews` on the target origin before accepting a deployment.
 - For Android, verify the selected flavor, application ID, API origin, signing configuration, and displayed environment label.
@@ -150,7 +152,7 @@ The repository requires Node 22 and npm 10 or newer.
 
 ### `DATABASE_SSL must be true for hosted environments`
 
-Set `DATABASE_SSL=true` in preproduction and production. Only local development may use `false`.
+Set `DATABASE_SSL=true` in preproduction and production. Only local development may use `false`. On-premises installations also set `DATABASE_SSL_CA` to the generated PostgreSQL CA path; do not disable certificate validation.
 
 ### `RATE_LIMIT_SALT must contain at least 24 characters`
 

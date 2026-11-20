@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { cleanupExpiredRateLimits, createRenderServer, getAppEnvironment, getClientIp } from '../render-server.js';
 import { applySchema } from '../src/database.js';
+import { getDatabaseSslConfig } from '../src/database-ssl.js';
 
 const [
   mobilePreviewScript,
@@ -47,6 +49,11 @@ const [
   readFile(new URL('../mobile-application/MOBILE_SECURITY_FEATURES.json', import.meta.url), 'utf8'),
 ]);
 const mobileSecurityFeatureContract = JSON.parse(mobileSecurityFeatures);
+assert.equal(getDatabaseSslConfig({ DATABASE_SSL: 'false' }), false);
+assert.equal(getDatabaseSslConfig({ DATABASE_SSL: 'true' }), true);
+const caConfig = getDatabaseSslConfig({ DATABASE_SSL: 'true', DATABASE_SSL_CA: fileURLToPath(new URL('../package.json', import.meta.url)) });
+assert.equal(caConfig.rejectUnauthorized, true);
+assert.match(caConfig.ca, /datta-guru-tech-solution/);
 assert.deepEqual(mobileSecurityFeatureContract.tiers.map((tier) => tier.name), ['Basic', 'Silver', 'Gold', 'Platinum']);
 assert.ok(mobileSecurityFeatureContract.tiers.every((tier) => tier.platforms.includes('android') && tier.platforms.includes('ios')));
 assert.match(mobileSecurityFeatures, /SHA-256 fingerprint/);
