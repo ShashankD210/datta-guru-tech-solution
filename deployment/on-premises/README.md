@@ -13,6 +13,20 @@ chmod +x deployment/on-premises/install.sh
 deployment/on-premises/install.sh
 ```
 
-The target server needs outbound HTTPS access to the Debian/Ubuntu package repositories, NodeSource, PostgreSQL’s package repository, and the Git repository. Each environment is isolated in `/opt/datta-guru-tech-solution-<environment>` with its own systemd service, so you can run the installer once for each environment on the same server. The installer refuses to overwrite an existing environment directory. Review backups, firewall rules, DNS, reverse-proxy/TLS, and monitoring before exposing production publicly.
+Run a non-mutating remote preflight first:
+
+```sh
+deployment/on-premises/install.sh --dry-run
+```
+
+To update an existing environment checkout, use `--upgrade`. The installer requires a clean Git checkout and uses a fast-forward-only update; it does not overwrite local server changes:
+
+```sh
+deployment/on-premises/install.sh --upgrade
+```
+
+The target server needs outbound HTTPS access to the Debian/Ubuntu package repositories, NodeSource, PostgreSQL’s package repository, and the Git repository. The preflight checks Debian/Ubuntu, systemd, at least 1 GiB RAM, at least 5 GiB free disk space, and outbound HTTPS. Each environment is isolated in `/opt/datta-guru-tech-solution-<environment>` with its own systemd service, so you can run the installer once for each environment on the same server. Review backups, firewall rules, DNS, reverse-proxy/TLS, and monitoring before exposing production publicly.
+
+The installer does not automatically change firewall rules or expose the application to the public Internet. Place production behind an approved Nginx, Caddy, or equivalent reverse proxy with HTTPS, and allow only required inbound ports such as SSH and HTTPS.
 
 For preproduction and production, the installer enables PostgreSQL TLS and stores the generated CA at `/etc/datta-guru/postgres-ca.crt`. The application reads that CA through `DATABASE_SSL_CA`; development intentionally uses local non-TLS PostgreSQL.

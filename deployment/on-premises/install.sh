@@ -3,6 +3,21 @@ set -Eeuo pipefail
 
 repo_default="$(git config --get remote.origin.url 2>/dev/null || true)"
 branch_default="$(git branch --show-current 2>/dev/null || echo main)"
+dry_run=false
+upgrade=false
+for argument in "$@"; do
+  case "$argument" in
+    --dry-run) dry_run=true ;;
+    --upgrade) upgrade=true ;;
+    --help|-h)
+      echo 'Usage: deployment/on-premises/install.sh [--dry-run] [--upgrade]'
+      echo '  --dry-run  Validate SSH, OS, resources, tools, and outbound access only.'
+      echo '  --upgrade  Update an existing environment directory instead of refusing it.'
+      exit 0
+      ;;
+    *) echo "Unknown option: $argument" >&2; exit 1 ;;
+  esac
+done
 echo 'Datta Guru Tech Solution on-premises installer'
 echo 'Target: Debian or Ubuntu server reachable over SSH'
 echo 'Requirement: SSH key authentication and passwordless sudo'
@@ -35,11 +50,22 @@ echo "Checking SSH access to ${remote_host}..."
 ssh "${ssh_args[@]}" "${ssh_user}@${remote_host}" 'test "$(id -u)" = 0 || sudo -n true'
 echo 'Installing the selected environment on the remote server...'
 ssh "${ssh_args[@]}" "${ssh_user}@${remote_host}" \
-  "APP_ENV=$(printf '%q' "$app_env") REPO_URL=$(printf '%q' "$repo_url") REPO_BRANCH=$(printf '%q' "$repo_branch") APP_PORT=$(printf '%q' "$app_port") bash -s" <<'REMOTE_INSTALLER'
+  "APP_ENV=$(printf '%q' "$app_env") REPO_URL=$(printf '%q' "$repo_url") REPO_BRANCH=$(printf '%q' "$repo_branch") APP_PORT=$(printf '%q' "$app_port") DRY_RUN=$(printf '%q' "$dry_run") UPGRADE=$(printf '%q' "$upgrade") bash -s" <<'REMOTE_INSTALLER'
 set -Eeuo pipefail
 if [[ "$(id -u)" -ne 0 ]]; then exec sudo -n -- bash -s; fi
 . /etc/os-release
 case "${ID:-}" in ubuntu|debian) ;; *) echo "Unsupported OS: ${ID:-unknown}; Debian or Ubuntu is required." >&2; exit 1 ;; esac
+
+command -v systemctl >/dev/null || { echo 'systemd is required.' >&2; exit 1; }
+command -v curl >/dev/null || { echo 'curl is required.' >&2; exit 1; }
+free -m | awk 'NR == 2 && $2 < 1024 { print "At least 1 GiB RAM is recommended." > "/dev/stderr"; exit 1 }'
+df -Pk / | awk 'NR == 2 && $4 < 5242880 { print "At least 5 GiB free disk space is required." > "/dev/stderr"; exit 1 }'
+curl --fail --silent --head --max-time 15 https://deb.nodesource.com/ >/dev/null
+curl --fail --silent --head --max-time 15 https://www.postgresql.org/ >/dev/null
+if [[ "$DRY_RUN" == true ]]; then
+  echo 'Dry run passed: SSH, OS, systemd, resources, and required outbound HTTPS checks are available.'
+  exit 0
+fi
 
 apt-get update
 apt-get install -y ca-certificates curl git openssl gnupg postgresql-common
@@ -57,9 +83,18 @@ fi
 systemctl enable --now postgresql
 app_dir="/opt/datta-guru-tech-solution-${APP_ENV}"
 id -u datta-guru >/dev/null 2>&1 || useradd --system --home-dir /opt --shell /usr/sbin/nologin datta-guru
-if [[ -e "${app_dir}/.git" ]]; then echo "Refusing to overwrite ${app_dir}." >&2; exit 1; fi
-install -d -o datta-guru -g datta-guru -m 0755 "$app_dir"
-runuser -u datta-guru -- git clone --branch "$REPO_BRANCH" --single-branch "$REPO_URL" "$app_dir"
+if [[ -e "$app_dir" ]]; then
+  if [[ "$UPGRADE" != true || ! -e "${app_dir}/.git" ]]; then
+    echo "Refusing to overwrite ${app_dir}; use --upgrade for an existing Git checkout." >&2
+    exit 1
+  fi
+  runuser -u datta-guru -- git -C "$app_dir" fetch origin "$REPO_BRANCH"
+  runuser -u datta-guru -- git -C "$app_dir" checkout "$REPO_BRANCH"
+  runuser -u datta-guru -- git -C "$app_dir" pull --ff-only origin "$REPO_BRANCH"
+else
+  install -d -o datta-guru -g datta-guru -m 0755 "$app_dir"
+  runuser -u datta-guru -- git clone --branch "$REPO_BRANCH" --single-branch "$REPO_URL" "$app_dir"
+fi
 cd "$app_dir"
 runuser -u datta-guru -- npm ci
 runuser -u datta-guru -- npm run build:previews
@@ -131,7 +166,8 @@ PrivateTmp=true
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now datta-guru-${APP_ENV}.service
+systemctl enable datta-guru-${APP_ENV}.service
+systemctl restart datta-guru-${APP_ENV}.service
 if ! curl --retry 10 --retry-delay 2 --fail --silent http://127.0.0.1:${APP_PORT}/healthz >/dev/null; then
   systemctl --no-pager --full status datta-guru-${APP_ENV}.service || true
   echo 'Installation completed, but the health check failed.' >&2
