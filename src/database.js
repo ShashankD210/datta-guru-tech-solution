@@ -4,6 +4,11 @@ export async function applySchema(pool) {
   const schema = await readFile(new URL('../render-schema.sql', import.meta.url), 'utf8');
   await pool.query(schema);
 
+  await verifySchema(pool);
+}
+
+export async function verifySchema(pool) {
+
   const result = await pool.query(`
     SELECT
       to_regclass('public.enquiries') AS enquiries,

@@ -18,7 +18,7 @@ The source currently implements:
 - A health endpoint that reports database unavailability and a review endpoint that returns an error status on database failure rather than a success-shaped empty result.
 - Smoke tests executed by `npm test` / `npm run build`.
 
-The application creates tables and indexes at startup using the database connection supplied as `DATABASE_URL`. That connection therefore needs schema-management privileges; a least-privilege runtime database role is **not** currently established. Production and preproduction data are segregated in configuration, but actual service/database creation and permissions must be checked in Render or on the on-premises server.
+Hosted services verify the required schema at startup but do not apply migrations (`DB_MIGRATIONS_ENABLED=false`); schema changes run through the controlled `db:apply` operation. This allows the runtime database role to omit schema-management privileges after the initial schema/bootstrap step. Production and preproduction data are segregated in configuration, but actual service/database creation and permissions must be checked in Render or on the on-premises server.
 
 ## Required deployment checks
 

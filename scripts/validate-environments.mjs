@@ -21,6 +21,8 @@ for (const environment of environments) {
   if (!/^\d+$/.test(values.PORT || '')) throw new Error(`${path}: PORT must be numeric`);
   if (!values.DATABASE_URL) console.log(`${environment}: DATABASE_URL intentionally requires deployment configuration`);
   if (!['true', 'false'].includes(values.DATABASE_SSL)) throw new Error(`${path}: DATABASE_SSL must be true or false`);
+  if (!['true', 'false'].includes(values.DB_MIGRATIONS_ENABLED)) throw new Error(`${path}: DB_MIGRATIONS_ENABLED must be true or false`);
+  if (!['true', 'false'].includes(values.TRUST_PROXY)) throw new Error(`${path}: TRUST_PROXY must be true or false`);
   if (environment !== 'development' && values.DATABASE_SSL !== 'true') {
     throw new Error(`${path}: hosted environments require DATABASE_SSL=true`);
   }
@@ -29,6 +31,9 @@ for (const environment of environments) {
   }
   if (environment !== 'development' && getDatabaseSslConfig(values) !== true) {
     throw new Error(`${path}: default hosted TLS configuration is invalid`);
+  }
+  if (environment !== 'development' && values.DB_MIGRATIONS_ENABLED !== 'false') {
+    throw new Error(`${path}: hosted runtime must not run schema migrations`);
   }
   if (getAppEnvironment(values.APP_ENV) !== environment) throw new Error(`${path}: environment validation failed`);
   console.log(`${environment}: PASS`);

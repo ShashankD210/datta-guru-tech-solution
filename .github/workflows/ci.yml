@@ -24,4 +24,5 @@ jobs:
       - run: npm ci
       - run: npm run env:check
       - run: npm run installer:check
+      - run: npm audit --audit-level=high
       - run: npm test

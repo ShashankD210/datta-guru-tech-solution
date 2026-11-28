@@ -8,7 +8,7 @@ The [`Deploy Render environments`](../.github/workflows/deploy.yml) workflow pro
 2. **Production:** when enabled, pushes to `main` run CI and wait for approval in the protected `production` GitHub Environment. After approval, the workflow requests the Render deployment and polls `/healthz`.
 3. **Database schema:** manually dispatch the workflow and select `database-preproduction` or `database-production` to apply and verify the schema without deploying the web service. Production schema work uses the same approval-gated environment.
 
-Render remains responsible for creating the PostgreSQL instances defined in [`render.yaml`](../render.yaml). The workflow does not create or delete databases. A deployment does not require the database URL to be exposed to a GitHub-hosted runner: the application applies the idempotent schema at startup. The standalone schema operation uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, then verifies the required tables.
+Render remains responsible for creating the PostgreSQL instances defined in [`render.yaml`](../render.yaml). The workflow does not create or delete databases. Hosted runtime services verify the required schema at startup but do not apply migrations. Run the matching standalone schema operation with a controlled database connection before the first deployment and after schema changes. The standalone schema operation uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, then verifies the required tables.
 
 ## One-time setup
 

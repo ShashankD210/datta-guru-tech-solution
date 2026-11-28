@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { applySchema } from './src/database.js';
+import { applySchema, verifySchema } from './src/database.js';
 import { getDatabaseSslConfig } from './src/database-ssl.js';
 import { getCyberNews } from './src/cyber-news.js';
 import pg from 'pg';
@@ -49,7 +49,8 @@ export async function cleanupExpiredRateLimits(pool) {
   await pool.query('DELETE FROM request_limits WHERE hour_bucket < $1', [currentHour]);
 }
 
-export function getClientIp(request) {
+export function getClientIp(request, trustProxy = true) {
+  if (!trustProxy) return request.socket.remoteAddress || 'unknown';
   const forwardedFor = request.headers['x-forwarded-for'];
   const forwardedAddresses = typeof forwardedFor === 'string'
     ? forwardedFor.split(',').map((address) => address.trim())
@@ -135,7 +136,7 @@ async function handleNewsletterSubscribe(request, response, pool, config) {
     return;
   }
 
-  const ip = getClientIp(request);
+  const ip = getClientIp(request, config.trustProxy);
   const ipHash = createHash('sha256').update(`${ip}|${config.rateLimitSalt}`).digest('hex');
   const hourBucket = Math.floor(Date.now() / 3600000);
   try {
@@ -350,7 +351,7 @@ async function handleEnquiry(request, response, pool, config) {
     return;
   }
 
-  const ip = getClientIp(request);
+  const ip = getClientIp(request, config.trustProxy);
   const ipHash = createHash('sha256').update(`${ip}|${config.rateLimitSalt}`).digest('hex');
   const hourBucket = Math.floor(Date.now() / 3600000);
   const id = randomUUID();
@@ -442,7 +443,7 @@ async function handlePostReview(request, response, pool, config) {
     return;
   }
 
-  const ip = getClientIp(request);
+  const ip = getClientIp(request, config.trustProxy);
   const ipHash = createHash('sha256').update(`review|${ip}|${config.rateLimitSalt}`).digest('hex');
   const hourBucket = Math.floor(Date.now() / 3600000);
   const id = randomUUID();
@@ -516,11 +517,12 @@ async function serveStatic(request, response, pathname, staticRoot = root) {
   }
 }
 
-export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv], sendGridApiKey = process.env.SENDGRID_API_KEY, newsletterFromEmail = process.env.NEWSLETTER_FROM_EMAIL, newsletterBaseUrl = process.env.NEWSLETTER_BASE_URL, newsletterCronSecret = process.env.NEWSLETTER_CRON_SECRET, newsProvider = getCyberNews } = {}) {
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv], trustProxy = process.env.TRUST_PROXY !== 'false', sendGridApiKey = process.env.SENDGRID_API_KEY, newsletterFromEmail = process.env.NEWSLETTER_FROM_EMAIL, newsletterBaseUrl = process.env.NEWSLETTER_BASE_URL, newsletterCronSecret = process.env.NEWSLETTER_CRON_SECRET, newsProvider = getCyberNews } = {}) {
   const config = {
     rateLimitSalt: rateLimitSalt || '',
     appEnv,
     previewRoot,
+    trustProxy,
     sendGridApiKey,
     newsletterFromEmail,
     newsletterBaseUrl,
@@ -657,7 +659,11 @@ async function start() {
     ssl: getDatabaseSslConfig(),
     max: 10,
   });
-  await applySchema(pool);
+  if (process.env.DB_MIGRATIONS_ENABLED === 'true') {
+    await applySchema(pool);
+  } else {
+    await verifySchema(pool);
+  }
   await access(root);
   await cleanupExpiredRateLimits(pool);
   const rateLimitCleanupTimer = setInterval(() => {
@@ -671,6 +677,7 @@ async function start() {
     pool,
     rateLimitSalt: process.env.RATE_LIMIT_SALT,
     appEnv,
+    trustProxy: process.env.TRUST_PROXY === 'true',
   });
   server.listen(Number(process.env.PORT || 10000), '0.0.0.0', () => {
     console.log(`Render web service listening on port ${process.env.PORT || 10000}`);

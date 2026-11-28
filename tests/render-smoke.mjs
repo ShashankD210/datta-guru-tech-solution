@@ -228,6 +228,10 @@ assert.equal(getClientIp({
   headers: { 'x-forwarded-for': '198.51.100.99, invalid' },
   socket: { remoteAddress: '127.0.0.1' },
 }), '127.0.0.1');
+assert.equal(getClientIp({
+  headers: { 'x-forwarded-for': '198.51.100.99' },
+  socket: { remoteAddress: '127.0.0.1' },
+}, false), '127.0.0.1');
 assert.equal(getAppEnvironment('development'), 'development');
 assert.equal(getAppEnvironment('preproduction'), 'preproduction');
 assert.equal(getAppEnvironment('production'), 'production');
