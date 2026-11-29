@@ -87,6 +87,7 @@
       const data = {
         name: formData.get('name')?.toString().trim() || '',
         company: formData.get('company')?.toString().trim() || '',
+        email: formData.get('email')?.toString().trim() || '',
         rating: parseInt(formData.get('rating'), 10) || 5,
         comment: formData.get('comment')?.toString().trim() || '',
         consent: document.getElementById('review-consent')?.checked || false,

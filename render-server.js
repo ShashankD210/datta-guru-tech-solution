@@ -424,12 +424,13 @@ async function handlePostReview(request, response, pool, config) {
     return;
   }
 
-  const { name, company = '', rating, comment, consent } = body;
+  const { name, company = '', rating, comment, consent, email = '' } = body;
   const numRating = Number(rating);
 
   if (
     typeof name !== 'string' || name.trim().length < 2 || name.length > 120 ||
     typeof company !== 'string' || company.length > 120 ||
+    (email !== '' && (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) ||
     !Number.isInteger(numRating) || numRating < 1 || numRating > 5 ||
     typeof comment !== 'string' || comment.trim().length < 10 || comment.length > 2000 ||
     consent !== true
@@ -473,7 +474,7 @@ async function handlePostReview(request, response, pool, config) {
         config,
         config.reviewNotificationEmail,
         'New review submitted for approval',
-        `A new review has been submitted and is awaiting approval.\n\nName: ${name.trim()}\nCompany: ${company.trim()}\nRating: ${numRating}/5\nComment: ${comment.trim()}\nEnvironment: ${config.appEnv}\nReview ID: ${id}`,
+        `A new review has been submitted and is awaiting approval.\n\nName: ${name.trim()}\nEmail: ${String(email).trim()}\nCompany: ${company.trim()}\nRating: ${numRating}/5\nComment: ${comment.trim()}\nEnvironment: ${config.appEnv}\nReview ID: ${id}`,
       );
     } catch (mailError) {
       console.error('Review notification email failure:', mailError?.message || mailError);
