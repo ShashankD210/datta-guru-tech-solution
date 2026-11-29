@@ -468,6 +468,16 @@ async function handlePostReview(request, response, pool, config) {
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')`,
       [id, name.trim(), company.trim(), numRating, comment.trim(), new Date().toISOString(), config.appEnv],
     );
+    try {
+      await sendNewsletterEmail(
+        config,
+        config.reviewNotificationEmail,
+        'New review submitted for approval',
+        `A new review has been submitted and is awaiting approval.\n\nName: ${name.trim()}\nCompany: ${company.trim()}\nRating: ${numRating}/5\nComment: ${comment.trim()}\nEnvironment: ${config.appEnv}\nReview ID: ${id}`,
+      );
+    } catch (mailError) {
+      console.error('Review notification email failure:', mailError?.message || mailError);
+    }
     respond(response, 201, {
       ok: true,
       message: 'Thank you! Your review has been submitted and will appear once approved by our moderation team.',
@@ -517,7 +527,7 @@ async function serveStatic(request, response, pathname, staticRoot = root) {
   }
 }
 
-export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv], trustProxy = process.env.TRUST_PROXY !== 'false', sendGridApiKey = process.env.SENDGRID_API_KEY, newsletterFromEmail = process.env.NEWSLETTER_FROM_EMAIL, newsletterBaseUrl = process.env.NEWSLETTER_BASE_URL, newsletterCronSecret = process.env.NEWSLETTER_CRON_SECRET, newsProvider = getCyberNews } = {}) {
+export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproduction', previewRoot = previewRoots[appEnv], trustProxy = process.env.TRUST_PROXY !== 'false', sendGridApiKey = process.env.SENDGRID_API_KEY, newsletterFromEmail = process.env.NEWSLETTER_FROM_EMAIL, newsletterBaseUrl = process.env.NEWSLETTER_BASE_URL, newsletterCronSecret = process.env.NEWSLETTER_CRON_SECRET, reviewNotificationEmail = process.env.REVIEW_NOTIFICATION_EMAIL || 'shashank.d@dattaguruit.co.in', newsProvider = getCyberNews } = {}) {
   const config = {
     rateLimitSalt: rateLimitSalt || '',
     appEnv,
@@ -525,6 +535,7 @@ export function createRenderServer({ pool, rateLimitSalt, appEnv = 'preproductio
     trustProxy,
     sendGridApiKey,
     newsletterFromEmail,
+    reviewNotificationEmail,
     newsletterBaseUrl,
     newsletterCronSecret,
   };
