@@ -12,6 +12,17 @@ This document is the operational reference for the website and its mobile-app en
 
 The Render service and database definitions are maintained in [`render.yaml`](../render.yaml). The on-premises workflow is documented in [`on-premises/README.md`](./on-premises/README.md). The mobile-app flavors and iOS configurations are described in [`ENVIRONMENTS.md`](./ENVIRONMENTS.md).
 
+## Recommended environment improvements
+
+The checked-in configuration establishes environment separation and safe deployment defaults. The following operational checks are recommended before relying on each environment:
+
+- **Development:** Use only a local, isolated database with synthetic data and a unique private `RATE_LIMIT_SALT`. Keep `DATABASE_SSL=false` limited to local development; never copy development credentials or data into another environment.
+- **Preproduction:** Continue using its dedicated database, TLS, synthetic data, and unique salt. The Render service currently uses the `free` plan while production uses `starter`; assess whether preproduction's availability and resource limits are sufficient for release verification, and use a production-like plan when reliable performance testing is required. Confirm database backup, retention, and expiry settings with the hosting provider.
+- **Production:** Keep deployment from `main` manually gated and schema changes separately controlled. Verify that branch protection, required CI checks, and production approval are enabled in GitHub. Confirm backup and restore procedures, monitoring and alerting, and documented recovery objectives with the hosting provider or on-premises operator.
+- **Across environments:** Keep Node.js and PostgreSQL versions aligned, but retain separate databases, credentials, and rate-limit salts. Confirm the configured hosting region meets latency and data-residency requirements. Website content changes should continue to flow through `public/` and the preview build so all environment previews remain consistent.
+
+These are operational recommendations, not proof that external Render or GitHub settings are configured. Verify them in the hosting and repository control planes before production use.
+
 ## Complete environment configuration
 
 The same environment names are used consistently across the website, Android app, and iOS app:
